@@ -94,11 +94,16 @@ services:
     environment:
       TZ: America/Sao_Paulo
       WHATSAPP_DEFAULT_ENGINE: GOWS
-      WHATSAPP_API_KEY: ${WHATSAPP_API_KEY:?Configure WHATSAPP_API_KEY no .env privado}
       WHATSAPP_HOOK_URL: http://n8n:5678/
-      WAHA_DASHBOARD_USERNAME: admin
-      WAHA_DASHBOARD_PASSWORD: ${WAHA_DASHBOARD_PASSWORD:?Configure WAHA_DASHBOARD_PASSWORD no .env privado}
 
+      # Autenticação desativada: a porta só é publicada em 127.0.0.1.
+      # As chaves _PASSWORD devem ser string vazia para o desligamento funcionar.
+      WAHA_NO_API_KEY: "true"
+      WAHA_API_KEY: ""
+      WAHA_DASHBOARD_NO_PASSWORD: "true"
+      WAHA_DASHBOARD_PASSWORD: ""
+      WHATSAPP_SWAGGER_NO_PASSWORD: "true"
+      WHATSAPP_SWAGGER_PASSWORD: ""
     ports:
       - "127.0.0.1:3000:3000"
 

@@ -5,8 +5,8 @@ Workflow experimental da PR #6 para encomendas e chamados. O export é entregue 
 ## Credenciais fora do Git
 
 1. Copie `.env.example` para `.env` nesta pasta (ignorado pelo Git).
-2. Preencha valores novos, aleatórios e diferentes para PostgreSQL, Redis, API WAHA e dashboard. O Compose recusa inicialização se algum estiver vazio.
-3. No n8n, configure as credenciais de PostgreSQL, Redis, WAHA e Gemini. Para o nó **Baixar Imagem1**, selecione uma credencial **Header Auth**, com Name `X-Api-Key` e Value igual à nova chave WAHA. O segredo fica no cofre do n8n, não no export.
+2. Preencha valores novos, aleatórios e diferentes para PostgreSQL e Redis. O Compose recusa inicialização se algum estiver vazio. O WAHA sobe com a autenticação **desativada** (`WAHA_NO_API_KEY`, `WAHA_DASHBOARD_NO_PASSWORD` e `WHATSAPP_SWAGGER_NO_PASSWORD` em `docker-compose.yml`), pois sua porta só é publicada em `127.0.0.1`; não o exponha por proxy/túnel sem reativar essas credenciais.
+3. No n8n, configure as credenciais de PostgreSQL, Redis e Gemini. Como o WAHA não exige chave, o nó **Baixar Imagem1** não precisa de credencial: qualquer header `X-Api-Key` enviado é ignorado.
 4. Valide com `docker compose --env-file .env config --quiet` e inicie com `docker compose --env-file .env up -d` a partir desta pasta.
 
 As portas publicadas escutam somente em `127.0.0.1`. Dentro da rede Docker, n8n acessa os serviços pelos nomes `postgres`, `redis` e `waha`. Não exponha essas portas por proxy/túnel nem publique este ambiente sem autenticar o webhook, configurar HTTPS e revisar permissões.

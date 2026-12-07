@@ -38,11 +38,15 @@ test('parser usa remetente do webhook e cadastro, nunca identidade ou código su
   assert.throws(() => parse('RETIREI', { chat_id: '123@lid', chamado_responsavel_whatsapp: '123@lid' }), /Remetente/);
 });
 
-test('credenciais são externas e portas do Compose só escutam em loopback', async () => {
+test('credenciais externas (Postgres/Redis), WAHA sem auth e portas só em loopback', async () => {
   const compose = await readFile(new URL('./docker-compose.yml', import.meta.url), 'utf8');
-  for (const key of ['POSTGRES_PASSWORD','REDIS_PASSWORD','WHATSAPP_API_KEY','WAHA_DASHBOARD_PASSWORD']) {
+  for (const key of ['POSTGRES_PASSWORD','REDIS_PASSWORD']) {
     assert.ok(compose.includes('${' + key + ':?'));
   }
+  for (const flag of ['WAHA_NO_API_KEY','WAHA_DASHBOARD_NO_PASSWORD','WHATSAPP_SWAGGER_NO_PASSWORD']) {
+    assert.ok(compose.includes(flag + ': "true"'));
+  }
+  assert.ok(!compose.includes('WHATSAPP_API_KEY'));
   const ports = compose.match(/- "[^"\n]+:\d+"/g);
   assert.equal(ports.length, 4);
   assert.ok(ports.every(port => port.startsWith('- "127.0.0.1:')));

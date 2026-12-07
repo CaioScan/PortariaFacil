@@ -8,140 +8,12 @@
             "caseSensitive": true,
             "leftValue": "",
             "typeValidation": "strict",
-            "version": 2
-          },
-          "conditions": [
-            {
-              "id": "if-encomenda-aberta",
-              "leftValue": "={{ Boolean($json.protocolo) }}",
-              "rightValue": "true",
-              "operator": {
-                "type": "boolean",
-                "operation": "true",
-                "singleValue": true
-              }
-            }
-          ],
-          "combinator": "and"
-        },
-        "options": {}
-      },
-      "type": "n8n-nodes-base.if",
-      "typeVersion": 2.2,
-      "position": [
-        3392,
-        816
-      ],
-      "id": "41b43027-e078-4535-9f3e-7bff35046b7a",
-      "name": "Encomenda Aberta?"
-    },
-    {
-      "parameters": {
-        "operation": "executeQuery",
-        "query": "WITH atualizado AS (\n  UPDATE public.encomendas e\n  SET status=CASE WHEN $2='confirmar_retirada' THEN 'RETIRADA' ELSE e.status END,\n    data_retirada=CASE WHEN $2='confirmar_retirada' THEN NOW() ELSE e.data_retirada END,\n    updated_at=NOW()\n  WHERE e.protocolo=$1::uuid AND e.status='AGUARDANDO_RETIRADA'\n    AND $2 IN ('confirmar_leitura','confirmar_retirada')\n    AND e.codigo_retirada=$4 AND $3 ~ '^55[0-9]{10,11}$'\n    AND (SELECT count(*) FROM public.moradores m\n      WHERE m.ativo=true AND CASE WHEN length(regexp_replace(m.whatsapp, '[^0-9]', '', 'g')) IN (10,11)\n  THEN '55' || regexp_replace(m.whatsapp, '[^0-9]', '', 'g')\n  ELSE regexp_replace(m.whatsapp, '[^0-9]', '', 'g') END=$3)=1\n    AND EXISTS (SELECT 1 FROM public.moradores m\n      WHERE m.ativo=true AND m.bloco=e.morador_bloco\n        AND m.andar=e.morador_andar AND m.apartamento=e.morador_apartamento\n        AND CASE WHEN length(regexp_replace(m.whatsapp, '[^0-9]', '', 'g')) IN (10,11)\n  THEN '55' || regexp_replace(m.whatsapp, '[^0-9]', '', 'g')\n  ELSE regexp_replace(m.whatsapp, '[^0-9]', '', 'g') END=$3)\n  RETURNING e.protocolo,e.codigo_retirada,e.status,e.destinatario_nome,\n    e.morador_bloco,e.morador_andar,e.morador_apartamento\n) SELECT * FROM atualizado;",
-        "options": {
-          "queryReplacement": "={{ [ $('Buscar Encomenda Pendente').item.json.protocolo, $('Parse_Encomenda_Resposta').item.json.acao, $('Parse_Encomenda_Resposta').item.json.morador_whatsapp, $('Buscar Encomenda Pendente').item.json.codigo_retirada ] }}"
-        }
-      },
-      "type": "n8n-nodes-base.postgres",
-      "typeVersion": 2.6,
-      "position": [
-        3616,
-        720
-      ],
-      "id": "3435a62f-8558-44f0-bc13-8d05fed4dde4",
-      "name": "Registrar Evento Resposta",
-      "credentials": {
-        "postgres": {
-          "id": "RShdjD2hVLmjIyBj",
-          "name": "Postgres account"
-        }
-      }
-    },
-    {
-      "parameters": {
-        "resource": "Chatting",
-        "operation": "Send Text",
-        "session": "={{ $('Parse_Encomenda_Resposta').item.json.session || 'default' }}",
-        "chatId": "={{ $('Parse_Encomenda_Resposta').item.json.chat_id }}",
-        "text": "={{ $('Parse_Encomenda_Resposta').item.json.acao === 'confirmar_retirada'\n  ? `Retirada confirmada! ✅\\n\\nA encomenda (código *${$json.codigo_retirada}*) da unidade *Bloco ${$json.morador_bloco} - Apto ${$json.morador_apartamento}* foi baixada no sistema da portaria.`\n  : `Leitura confirmada! 👍\\n\\nSua encomenda (código *${$json.codigo_retirada}*) continua disponível para retirada na portaria.` }}",
-        "requestOptions": {}
-      },
-      "type": "n8n-nodes-waha.WAHA",
-      "typeVersion": 202411,
-      "position": [
-        3840,
-        720
-      ],
-      "id": "5f1b19d8-1d56-480e-aef3-2540cbef5aea",
-      "name": "Confirmar ao Morador",
-      "credentials": {
-        "wahaApi": {
-          "id": "PQRcGzgOgnmLCusF",
-          "name": "WAHA account"
-        }
-      }
-    },
-    {
-      "parameters": {
-        "operation": "executeQuery",
-        "query": "INSERT INTO public.eventos_metricas (fluxo, metrica, valor_texto)\nVALUES ('encomenda', 'resposta_sem_encomenda', NULLIF(trim($1), ''))\nRETURNING *;",
-        "options": {
-          "queryReplacement": "={{ [\n  $('Parse_Encomenda_Resposta').first()?.json?.morador_whatsapp ||\n  $('Normalizar Webhook').first()?.json?.morador_whatsapp ||\n  $('Parse_Encomenda_Resposta').first()?.json?.chat_id ||\n  $('Normalizar Webhook').first()?.json?.chat_id ||\n  'desconhecido'\n] }}"
-        }
-      },
-      "type": "n8n-nodes-base.postgres",
-      "typeVersion": 2.6,
-      "position": [
-        3616,
-        944
-      ],
-      "id": "564a5c94-153d-46ca-a8ff-07dc05a3b06d",
-      "name": "Metrica Sem Correspondencia",
-      "credentials": {
-        "postgres": {
-          "id": "RShdjD2hVLmjIyBj",
-          "name": "Postgres account"
-        }
-      }
-    },
-    {
-      "parameters": {
-        "resource": "Chatting",
-        "operation": "Send Text",
-        "session": "={{ $('Parse_Encomenda_Resposta').item.json.session || 'default' }}",
-        "chatId": "={{ $('Parse_Encomenda_Resposta').item.json.chat_id }}",
-        "text": "Não foi possível identificar uma única encomenda pendente sua. Envie RETIREI seguido do código ou do protocolo da encomenda. Se não houver encomenda vinculada ao seu cadastro, procure a portaria. Nenhuma retirada foi registrada.",
-        "requestOptions": {}
-      },
-      "type": "n8n-nodes-waha.WAHA",
-      "typeVersion": 202411,
-      "position": [
-        3840,
-        944
-      ],
-      "id": "1a0c66cc-07fa-4b53-bd5a-9d8263f792ef",
-      "name": "Morador Sem Encomenda",
-      "credentials": {
-        "wahaApi": {
-          "id": "PQRcGzgOgnmLCusF",
-          "name": "WAHA account"
-        }
-      }
-    },
-    {
-      "parameters": {
-        "conditions": {
-          "options": {
-            "caseSensitive": true,
-            "leftValue": "",
-            "typeValidation": "strict",
             "version": 1
           },
           "conditions": [
             {
               "id": "2cf1181f-ef34-4996-8432-0c77ca68038a",
-              "leftValue": "={{ $json.contexto.mensagem_de_grupos }}",
+              "leftValue": "={{ $('Estruturar Payload').item.json.contexto.mensagem_de_grupos }}",
               "rightValue": "",
               "operator": {
                 "type": "boolean",
@@ -151,7 +23,7 @@
             },
             {
               "id": "727bce96-f071-462a-a511-ed1f8527628c",
-              "leftValue": "={{ $json.contexto.event }}",
+              "leftValue": "={{ $('Estruturar Payload').item.json.contexto.event }}",
               "rightValue": "ack",
               "operator": {
                 "type": "string",
@@ -160,7 +32,7 @@
             },
             {
               "id": "fe08b510-3e55-41f9-9683-5acba7d3d876",
-              "leftValue": "={{ $json.contexto.chat_id }}",
+              "leftValue": "={{ $('Estruturar Payload').item.json.contexto.chat_id }}",
               "rightValue": "@newsletter",
               "operator": {
                 "type": "string",
@@ -168,17 +40,8 @@
               }
             },
             {
-              "id": "2648ad70-a4c6-4ea8-99fc-5b861349ba40",
-              "leftValue": "={{ $json.contexto.chat_id }}",
-              "rightValue": "@g.us",
-              "operator": {
-                "type": "string",
-                "operation": "contains"
-              }
-            },
-            {
               "id": "dd986f7f-788e-4e05-b180-6c2cd416292e",
-              "leftValue": "={{ $json.contexto.chat_id }}",
+              "leftValue": "={{ $('Estruturar Payload').item.json.contexto.chat_id }}",
               "rightValue": "@broadcast",
               "operator": {
                 "type": "string",
@@ -187,7 +50,7 @@
             },
             {
               "id": "f2ee44c3-85d5-46dd-ade7-a15d679a1e88",
-              "leftValue": "={{ $json.contexto.media_url }}",
+              "leftValue": "={{ $('Estruturar Payload').item.json.contexto.media_url }}",
               "rightValue": ".oga",
               "operator": {
                 "type": "string",
@@ -196,7 +59,7 @@
             },
             {
               "id": "994f480f-6658-4b41-9dfc-5dd66168d774",
-              "leftValue": "={{ $json.contexto.media_url }}",
+              "leftValue": "={{ $('Estruturar Payload').item.json.contexto.media_url }}",
               "rightValue": ".ogg",
               "operator": {
                 "type": "string",
@@ -205,21 +68,11 @@
             },
             {
               "id": "8443ac1a-2245-4b44-acd2-c0e69f5dbb6b",
-              "leftValue": "={{ $json.contexto.media_url }}",
+              "leftValue": "={{ $('Estruturar Payload').item.json.contexto.media_url }}",
               "rightValue": ".mp3",
               "operator": {
                 "type": "string",
                 "operation": "contains"
-              }
-            },
-            {
-              "id": "eef8bd85-a459-46a7-8035-31a17cd27f3c",
-              "leftValue": "={{ $json.contexto.from_me }}",
-              "rightValue": false,
-              "operator": {
-                "type": "boolean",
-                "operation": "true",
-                "singleValue": true
               }
             }
           ],
@@ -227,19 +80,44 @@
         },
         "options": {}
       },
-      "id": "5d1bccd3-006e-4079-9e6f-85d89c2e5619",
+      "id": "14dae433-db6d-494c-a7c9-e914cdbc8fbe",
       "name": "Validar Evento",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2,
       "position": [
-        704,
-        544
+        2848,
+        224
       ]
     },
     {
       "parameters": {
         "rules": {
           "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                },
+                "conditions": [
+                  {
+                    "id": "2793e877-efee-49d8-b5db-342d026b13ce",
+                    "leftValue": "={{ $json.output.intencao }}",
+                    "rightValue": "atendimento_condominio",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "atendimento_condominio"
+            },
             {
               "conditions": {
                 "options": {
@@ -263,6 +141,31 @@
               },
               "renameOutput": true,
               "outputKey": "encomenda_resposta"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                },
+                "conditions": [
+                  {
+                    "id": "8ab863da-3527-4297-b0a7-8162a16fa18a",
+                    "leftValue": "={{ $json.output.intencao }}",
+                    "rightValue": "consultar_encomendas",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "consultar_encomendas"
             },
             {
               "conditions": {
@@ -311,43 +214,18 @@
               },
               "renameOutput": true,
               "outputKey": "chamado_atualizacao"
-            },
-            {
-              "conditions": {
-                "options": {
-                  "caseSensitive": true,
-                  "leftValue": "",
-                  "typeValidation": "strict",
-                  "version": 1
-                },
-                "conditions": [
-                  {
-                    "id": "2793e877-efee-49d8-b5db-342d026b13ce",
-                    "leftValue": "={{ $json.output.intencao }}",
-                    "rightValue": "atendimento_condominio",
-                    "operator": {
-                      "type": "string",
-                      "operation": "equals",
-                      "name": "filter.operator.equals"
-                    }
-                  }
-                ],
-                "combinator": "and"
-              },
-              "renameOutput": true,
-              "outputKey": "atendimento_condominio"
             }
           ]
         },
         "options": {}
       },
-      "id": "f27ab88d-76a8-4b5f-8e1f-3c40bfc9ae9e",
+      "id": "0a08a024-e5b8-445d-a445-094225531b3a",
       "name": "Rotear",
       "type": "n8n-nodes-base.switch",
       "typeVersion": 3,
       "position": [
-        2192,
-        992
+        4400,
+        512
       ]
     },
     {
@@ -356,33 +234,15 @@
         "path": "waha-classificador",
         "options": {}
       },
-      "id": "6874d96d-1bee-4eec-9448-b1c4ef3b2c2a",
+      "id": "dd5b9c4a-2c89-4802-8f45-80c366fca0c8",
       "name": "Classificar",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
       "position": [
-        0,
-        544
+        2064,
+        224
       ],
       "webhookId": "ab9a1f11-fed1-417c-b973-e9e959332d25"
-    },
-    {
-      "parameters": {
-        "promptType": "define",
-        "text": "=Unidade cadastrada: Bloco {{ $('Estruturar Payload').first().json.morador?.bloco || $('Filtra Morador').first().json.bloco || '' }} - Apto {{ $('Estruturar Payload').first().json.morador?.apartamento || $('Filtra Morador').first().json.apartamento || '' }}\nRelato anterior salvo: \"{{ $('Estruturar Payload').first().json.chamado?.relato_morador || '' }}\"\nNova mensagem do morador agora: \"{{ $('Normalizar Webhook').first().json.mensagem || $('Normalizar Webhook').first().json.texto || $('Normalizar Webhook').first().json.text || $('Normalizar Webhook').first().json.body || $('Normalizar Webhook').first().json.message || $('Normalizar Webhook').first().json.conteudo || '' }}\"\nDados brutos recebidos: {{ JSON.stringify($('Normalizar Webhook').first().json) }}\n\nConsolide o relato anterior com a nova mensagem e responda SOMENTE com o JSON.",
-        "hasOutputParser": true,
-        "options": {
-          "systemMessage": "Você é o assistente de portaria responsável pela triagem de chamados do condomínio. Sua tarefa é consolidar o relato do morador e decidir se o chamado já pode ser aberto ou se falta a descrição do problema.\n\nREGRAS DE DECISÃO:\n1. LEITURA OBRIGATÓRIA: Leia o texto do morador em \"Nova mensagem do morador agora\" e também dentro de \"Dados brutos recebidos\".\n2. DADOS DO MORADOR JÁ EXISTEM: O Bloco e o Apartamento já constam no cadastro acima. NUNCA inclua bloco, apartamento, endereço, autorização de entrada ou horário em \"dados_faltantes\".\n3. QUANDO SEGURAR A ABERTURA (dados_faltantes preenchido): APENAS se tanto o \"Relato anterior salvo\" quanto a \"Nova mensagem do morador\" não contiverem nenhuma descrição de problema (ex.: o morador disse apenas \"abrir chamado\" ou \"preciso abrir um chamado\"). Nesse caso:\n   - \"dados_faltantes\": [\"descrição do problema\"]\n   - \"pergunta\": \"Por favor, descreva qual é o problema para que a portaria possa abrir o chamado.\"\n4. QUANDO ABRIR O CHAMADO IMEDIATAMENTE (dados_faltantes = []): Assim que houver QUALQUER descrição de problema no relato anterior OU na nova mensagem (ex.: \"vazamento na torneira\", \"torneira pingando\", \"infiltração\"), considere a triagem CONCLUÍDA:\n   - \"dados_faltantes\": []\n   - \"pergunta\": \"\"\n   - \"resumo\": Resumo claro e impessoal em até 20 palavras combinando o problema e a unidade (ex.: \"Vazamento na torneira do apartamento\").\n\nCategorias permitidas: manutencao, limpeza, seguranca, barulho, outros.\nPrioridades permitidas: baixa, media, alta.\n\nResponda APENAS com o JSON exato abaixo, sem markdown:\n{\n  \"resumo\": \"ate 20 palavras, impessoal\",\n  \"categoria\": \"manutencao|limpeza|seguranca|barulho|outros\",\n  \"prioridade\": \"baixa|media|alta\",\n  \"dados_faltantes\": [],\n  \"pergunta\": \"\",\n  \"motivo\": \"1 frase objetiva\"\n}"
-        }
-      },
-      "type": "@n8n/n8n-nodes-langchain.agent",
-      "typeVersion": 3.1,
-      "position": [
-        3904,
-        1232
-      ],
-      "id": "0ac4b7be-c5a4-47ca-bf17-e9697273e717",
-      "name": "IA Triagem Chamado"
     },
     {
       "parameters": {
@@ -392,10 +252,10 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        4352,
-        1232
+        5296,
+        848
       ],
-      "id": "1995dd24-eaa6-4699-9453-17ec6fa6bee9",
+      "id": "27965cc6-25a0-49f9-8d1d-e66b3ba0a17a",
       "name": "Interpretar Triagem"
     },
     {
@@ -426,10 +286,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        4576,
-        1232
+        5520,
+        848
       ],
-      "id": "01688b86-825e-42e5-8ea5-df53d1ef35da",
+      "id": "aa9693df-4845-4374-80bb-7c16455c1aeb",
       "name": "Faltam Dados?"
     },
     {
@@ -443,15 +303,15 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        4800,
-        1328
+        5936,
+        832
       ],
-      "id": "a6cb151b-fae9-4884-b9c5-c4ffd1bf9e0c",
+      "id": "93585a2d-a6fa-430e-80f3-b412960dba68",
       "name": "Registrar Aguardando Dados",
       "alwaysOutputData": true,
       "credentials": {
         "postgres": {
-          "id": "RShdjD2hVLmjIyBj",
+          "id": "2pbpcOFmbeTCpERU",
           "name": "Postgres account"
         }
       }
@@ -461,21 +321,21 @@
         "resource": "Chatting",
         "operation": "Send Text",
         "session": "={{ $('Normalizar Webhook').item.json.session }}",
-        "chatId": "={{ $('Normalizar Webhook').item.json.chat_id }}",
+        "chatId": "={{ $('Normalizar Webhook').item.json.chamado_responsavel_whatsapp }}@c.us",
         "text": "={{ $('Interpretar Triagem').first().json.pergunta || $('Rotear').first().json.output.resposta_morador || $('Agente Triagem').first().json.output.resposta_morador || '' }}",
         "requestOptions": {}
       },
       "type": "n8n-nodes-waha.WAHA",
       "typeVersion": 202411,
       "position": [
-        5024,
-        1328
+        6272,
+        832
       ],
-      "id": "c3f95033-f2d4-446a-8499-9068e94c3dba",
+      "id": "14e50734-9829-4106-9406-4559e2b76e5e",
       "name": "Perguntar Dados Faltantes",
       "credentials": {
         "wahaApi": {
-          "id": "PQRcGzgOgnmLCusF",
+          "id": "VzDH2gAvHl2zEJnL",
           "name": "WAHA account"
         }
       },
@@ -492,15 +352,15 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        4800,
-        1136
+        5936,
+        1024
       ],
-      "id": "724a7226-9956-4568-80a2-bd7cedf3bc77",
+      "id": "d4c04b43-e6e7-4349-a93e-4651b9edd08f",
       "name": "Criar Chamado Confirmado",
       "alwaysOutputData": true,
       "credentials": {
         "postgres": {
-          "id": "RShdjD2hVLmjIyBj",
+          "id": "2pbpcOFmbeTCpERU",
           "name": "Postgres account"
         }
       }
@@ -510,63 +370,25 @@
         "resource": "Chatting",
         "operation": "Send Text",
         "session": "={{ $('Normalizar Webhook').first().json.session }}",
-        "chatId": "={{ $('Normalizar Webhook').first().json.chat_id }}",
+        "chatId": "={{ $('Normalizar Webhook').item.json.chamado_responsavel_whatsapp }}@c.us",
         "text": "=Chamado registrado com sucesso!\n\n*Protocolo:* {{ $json.protocolo }}\n*Resumo:* {{ $('Interpretar Triagem').first().json.resumo }}\n*Unidade:* Bloco {{ $('Filtra Morador').first().json.bloco || $('Estruturar Payload').first().json.morador?.bloco || '' }} - Apto {{ $('Filtra Morador').first().json.apartamento || $('Estruturar Payload').first().json.morador?.apartamento || '' }}\n\nNossa equipe já foi notificada e você receberá atualizações por aqui.",
         "requestOptions": {}
       },
       "type": "n8n-nodes-waha.WAHA",
       "typeVersion": 202411,
       "position": [
-        5024,
-        1136
+        6288,
+        1024
       ],
-      "id": "8c41a0a9-e109-4990-b59a-76dceb06622f",
+      "id": "9593e24f-0b29-4b7e-b173-7d136ccb096f",
       "name": "Responder Protocolo",
       "credentials": {
         "wahaApi": {
-          "id": "PQRcGzgOgnmLCusF",
+          "id": "VzDH2gAvHl2zEJnL",
           "name": "WAHA account"
         }
       },
       "onError": "continueErrorOutput"
-    },
-    {
-      "parameters": {
-        "operation": "executeQuery",
-        "query": "SELECT\n    c.id,\n    c.protocolo,\n    m.whatsapp AS morador_whatsapp,\n    m.nome AS morador_nome,\n    c.morador_bloco,\n    c.morador_andar,\n    c.morador_apartamento,\n    CONCAT('Bloco ', c.morador_bloco, ' - Apto ', c.morador_apartamento) AS unidade,\n    c.resumo,\n    c.status,\n    c.relato_morador AS relato,\n    c.relato_morador,\n    r.nome AS responsavel,\n    c.responsavel_whatsapp,\n    c.responsavel_chat_id,\n    c.dados_faltantes,\n    c.mensagem_resposta,\n    c.data_abertura AS criado_em,\n    c.created_at,\n    c.updated_at\nFROM public.chamados c\nLEFT JOIN public.moradores m\n  ON c.morador_bloco = m.bloco\n AND c.morador_andar = m.andar\n AND c.morador_apartamento = m.apartamento\nLEFT JOIN public.responsaveis r\n  ON c.responsavel_whatsapp = r.whatsapp\nWHERE\n    (\n        NULLIF(trim($2), '') IS NOT NULL\n        AND upper(trim(c.protocolo::text)) = upper(trim($2))\n        AND (\n            (c.morador_bloco = $3 AND c.morador_andar = $4 AND c.morador_apartamento = $5)\n            OR right(regexp_replace(COALESCE(m.whatsapp, ''), '\\D', '', 'g'), 10) = right(regexp_replace($1, '\\D', '', 'g'), 10)\n        )\n    )\n    OR\n    (\n        NULLIF(trim($2), '') IS NULL\n        AND (\n            (c.morador_bloco = $3 AND c.morador_andar = $4 AND c.morador_apartamento = $5)\n            OR right(regexp_replace(COALESCE(m.whatsapp, ''), '\\D', '', 'g'), 10) = right(regexp_replace($1, '\\D', '', 'g'), 10)\n        )\n    )\nORDER BY\n    CASE\n        WHEN upper(c.status) IN ('ABERTO', 'EM_ANDAMENTO', 'AGUARDANDO_DADOS', 'REABERTO') THEN 0\n        ELSE 1\n    END ASC,\n    c.created_at DESC\nLIMIT 1;",
-        "options": {
-          "queryReplacement": "={{ [\n  $('Parse_Consultar_Chamados').first().json.morador_whatsapp || $('Normalizar Webhook').first().json.morador_whatsapp || $json.chatId || '',\n  $('Parse_Consultar_Chamados').first().json.protocolo || $json.protocolo || '',\n  $('Parse_Consultar_Chamados').first().json.bloco || '',\n  $('Parse_Consultar_Chamados').first().json.andar || '',\n  $('Parse_Consultar_Chamados').first().json.apartamento || ''\n] }}"
-        }
-      },
-      "type": "n8n-nodes-base.postgres",
-      "typeVersion": 2.6,
-      "position": [
-        3472,
-        1664
-      ],
-      "id": "bb54035f-f4f1-43a8-9726-205d37c8042c",
-      "name": "Buscar Chamado Ativo",
-      "alwaysOutputData": true,
-      "credentials": {
-        "postgres": {
-          "id": "RShdjD2hVLmjIyBj",
-          "name": "Postgres account"
-        }
-      }
-    },
-    {
-      "parameters": {
-        "mode": "runOnceForEachItem",
-        "jsCode": "const cmd = $('Parse_Consultar_Chamados').item.json || {};\nconst norm = $('Normalizar Webhook').item.json || {};\nconst chamado = $input.item.json || {};\n\nconst session = cmd.session || norm.session || 'default';\nconst chatId = cmd.chatId || norm.chat_id || norm.chatId || '';\nconst textoRaw = String(cmd.texto || cmd.message || norm.texto || norm.mensagem || '').trim();\nconst textoNorm = textoRaw\n  .toLowerCase()\n  .normalize('NFD')\n  .replace(/[\\u0300-\\u036f]/g, '');\n\nconst temChamado = Boolean(chamado && chamado.protocolo);\n\n// Identifica a intenção/comando do morador ou responsável\nlet comando = 'fallback';\n\nif (!temChamado) {\n  comando = 'sem_chamado';\n} else if (/\\b(status|andamento|acompanhar|situacao|consultar|consulta|meu chamado|meus chamados|protocolo)\\b/.test(textoNorm)) {\n  comando = 'status';\n} else if (/\\b(confirmar|confirmo|ok|ciente|recebido|aceito|de acordo)\\b/.test(textoNorm)) {\n  comando = 'confirmo';\n} else if (/\\b(resolvido|resolver|concluido|concluir|finalizado|finalizar|arrumado|pronto|solucionado)\\b/.test(textoNorm)) {\n  comando = 'resolvido';\n} else if (/\\b(reabrir|reabertura|voltou|continua|ainda nao|nao resolveu|pendente novamente)\\b/.test(textoNorm)) {\n  comando = 'reabrir';\n} else if (/\\b(cancelar|cancelamento|desistir|desisto|excluir|apagar|nao precisa mais)\\b/.test(textoNorm)) {\n  comando = 'cancelar';\n}\n\nreturn {\n  json: {\n    session,\n    chatId,\n    chat_id: chatId,\n    comando,\n    tem_chamado: temChamado,\n    texto: textoRaw,\n    protocolo: chamado.protocolo || cmd.protocolo || '',\n    status_atual: chamado.status || '',\n    resumo: chamado.resumo || '',\n    relato: chamado.relato_morador || chamado.relato || '',\n    unidade: chamado.unidade || '',\n    morador_bloco: chamado.morador_bloco || cmd.bloco || '',\n    morador_andar: chamado.morador_andar || cmd.andar || '',\n    morador_apartamento: chamado.morador_apartamento || cmd.apartamento || '',\n    morador_nome: chamado.morador_nome || '',\n    morador_whatsapp: chamado.morador_whatsapp || cmd.morador_whatsapp || '',\n    responsavel: chamado.responsavel || 'Equipe da Portaria',\n    responsavel_whatsapp: chamado.responsavel_whatsapp || '',\n    responsavel_chat_id: chamado.responsavel_chat_id || '',\n    data_abertura: chamado.data_abertura || chamado.criado_em || ''\n  }\n};"
-      },
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [
-        3792,
-        1664
-      ],
-      "id": "a86112a3-98b8-4c4b-8a89-f0e248e3324f",
-      "name": "Preparar Comando"
     },
     {
       "parameters": {
@@ -725,56 +547,32 @@
       "type": "n8n-nodes-base.switch",
       "typeVersion": 3.2,
       "position": [
-        4320,
-        2016
+        6368,
+        1392
       ],
-      "id": "b274edc1-2ec7-4de3-8f3c-b4ee603892a3",
+      "id": "dab3f5b0-bbf9-401f-8d5f-666319d8e1e4",
       "name": "Qual Comando?"
-    },
-    {
-      "parameters": {
-        "operation": "executeQuery",
-        "query": "SELECT\n  c.protocolo,\n  lower(COALESCE(c.status, 'abertura')) AS tipo,\n  COALESCE(\n    NULLIF(trim(c.mensagem_resposta), ''),\n    CASE upper(c.status)\n      WHEN 'ABERTO' THEN 'Chamado aberto e aguardando atendimento da portaria.'\n      WHEN 'EM_ANDAMENTO' THEN 'Chamado em andamento com a equipe responsável.'\n      WHEN 'AGUARDANDO_DADOS' THEN 'Aguardando informações adicionais do morador.'\n      WHEN 'RESOLVIDO' THEN 'Chamado concluído e resolvido.'\n      WHEN 'CANCELADO' THEN 'Chamado cancelado.'\n      WHEN 'REABERTO' THEN 'Chamado reaberto e aguardando atendimento.'\n      ELSE 'Chamado registrado no sistema.'\n    END\n  ) AS descricao,\n  COALESCE(c.updated_at, c.data_abertura, c.created_at) AS criado_em\nFROM public.chamados c\nWHERE c.protocolo = $1::uuid\nLIMIT 1;",
-        "options": {
-          "queryReplacement": "={{[\n  $json.protocolo || $('Preparar Comando').item.json.protocolo\n]}}"
-        }
-      },
-      "type": "n8n-nodes-base.postgres",
-      "typeVersion": 2.6,
-      "position": [
-        4576,
-        1792
-      ],
-      "id": "0a06272e-0ed3-45b1-9fdb-29a5e2afed57",
-      "name": "Buscar Ultimo Evento",
-      "alwaysOutputData": true,
-      "credentials": {
-        "postgres": {
-          "id": "RShdjD2hVLmjIyBj",
-          "name": "Postgres account"
-        }
-      }
     },
     {
       "parameters": {
         "resource": "Chatting",
         "operation": "Send Text",
         "session": "={{ $('Preparar Comando').first().json.session || 'default' }}",
-        "chatId": "={{ $('Preparar Comando').first().json.chatId }}",
-        "text": "={{ `📋 *Status do seu chamado*\\n\\n• *Protocolo:* ${$('Preparar Comando').first().json.protocolo}\\n• *Unidade:* ${$('Preparar Comando').first().json.unidade}\\n• *Resumo:* ${$('Preparar Comando').first().json.resumo}\\n• *Status atual:* *${String($('Preparar Comando').first().json.status_atual).toUpperCase()}*\\n• *Responsável:* ${$('Preparar Comando').first().json.responsavel}\\n\\nComandos disponíveis: *RESOLVIDO*, *REABRIR* ou *CANCELAR*.` }}",
+        "chatId": "={{ $('Normalizar Webhook').item.json.chamado_responsavel_whatsapp }}@c.us",
+        "text": "={{ $json.mensagem }}",
         "requestOptions": {}
       },
       "type": "n8n-nodes-waha.WAHA",
       "typeVersion": 202411,
       "position": [
-        4800,
-        1792
+        7104,
+        1264
       ],
-      "id": "48be433f-096e-4980-84af-09412a6be818",
+      "id": "836c9439-65af-4669-95f2-d0d540a23f53",
       "name": "Responder Status",
       "credentials": {
         "wahaApi": {
-          "id": "PQRcGzgOgnmLCusF",
+          "id": "VzDH2gAvHl2zEJnL",
           "name": "WAHA account"
         }
       }
@@ -782,22 +580,22 @@
     {
       "parameters": {
         "operation": "executeQuery",
-        "query": "WITH atualizado AS (\n    UPDATE public.chamados\n    SET\n        status = 'em_andamento',\n        confirmado = true,\n        atualizado_em = now()\n    WHERE upper(trim(protocolo)) = upper(trim($1))\n      AND right(regexp_replace(morador_whatsapp, '\\D', '', 'g'), 10) = right(regexp_replace($2, '\\D', '', 'g'), 10)\n    RETURNING\n        protocolo,\n        unidade,\n        resumo,\n        status,\n        responsavel,\n        responsavel_whatsapp\n),\nmetrica AS (\n    INSERT INTO public.eventos_metricas (fluxo, protocolo, metrica, valor_texto)\n    SELECT 'chamado', protocolo, 'status_alterado', 'em_andamento'\n    FROM atualizado\n    RETURNING protocolo\n)\nSELECT\n    protocolo,\n    unidade,\n    resumo,\n    status,\n    responsavel,\n    responsavel_whatsapp\nFROM atualizado;",
+        "query": "WITH atualizado AS (\n    UPDATE public.chamados\n    SET\n        status = 'em_andamento',\n        updated_at = NOW(),\n        mensagem_resposta = 'Chamado confirmado pelo morador e em andamento com a equipe responsável.'\n    FROM public.moradores m\n    WHERE c.morador_bloco = m.bloco\n      AND c.morador_andar = m.andar\n      AND c.morador_apartamento = m.apartamento\n      AND c.protocolo = $1::uuid\n      AND (\n          right(regexp_replace(COALESCE(m.whatsapp, ''), '[^0-9]', '', 'g'), 10) = right(regexp_replace($2, '[^0-9]', '', 'g'), 10)\n          OR (c.morador_bloco = $3 AND c.morador_andar = $4 AND c.morador_apartamento = $5)\n      )\n    RETURNING\n        c.protocolo,\n        CONCAT('Bloco ', c.morador_bloco, ' - Apto ', c.morador_apartamento) AS unidade,\n        c.resumo,\n        c.status,\n        COALESCE(\n            (SELECT r.nome FROM public.responsaveis r WHERE r.whatsapp = c.responsavel_whatsapp LIMIT 1),\n            'Equipe da Portaria'\n        ) AS responsavel,\n        c.responsavel_whatsapp\n),\nmetrica AS (\n    INSERT INTO public.eventos_metricas (fluxo, protocolo, metrica, valor_texto)\n    SELECT 'chamado', protocolo, 'status_alterado', 'em_andamento'\n    FROM atualizado\n    RETURNING protocolo\n)\nSELECT\n    protocolo,\n    unidade,\n    resumo,\n    status,\n    responsavel,\n    responsavel_whatsapp\nFROM atualizado;",
         "options": {
-          "queryReplacement": "={{ [$('Preparar Comando').first().json.protocolo || '', $('Preparar Comando').first().json.morador_whatsapp || ''] }}"
+          "queryReplacement": "={{ [ $('Preparar Comando').first().json.protocolo || '', $('Preparar Comando').first().json.morador_whatsapp || '', $('Preparar Comando').first().json.morador_bloco || '', $('Preparar Comando').first().json.morador_andar || '', $('Preparar Comando').first().json.morador_apartamento || '' ] }}"
         }
       },
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        4576,
-        1936
+        6656,
+        1408
       ],
-      "id": "4938fe8f-14cd-49a2-9a93-a5abacf368a8",
+      "id": "7a5aa99c-dc1f-46c2-8674-6c60a4c16e69",
       "name": "Confirmar Chamado",
       "credentials": {
         "postgres": {
-          "id": "RShdjD2hVLmjIyBj",
+          "id": "2pbpcOFmbeTCpERU",
           "name": "Postgres account"
         }
       }
@@ -807,21 +605,21 @@
         "resource": "Chatting",
         "operation": "Send Text",
         "session": "={{ $('Preparar Comando').first().json.session || 'default' }}",
-        "chatId": "={{ $('Preparar Comando').first().json.chatId }}",
+        "chatId": "={{ $('Normalizar Webhook').item.json.chamado_responsavel_whatsapp }}@c.us",
         "text": "={{ `Confirmação registrada! 👍 O chamado *${$('Confirmar Chamado').first().json.protocolo}* (${$('Confirmar Chamado').first().json.resumo}) está em andamento com *${$('Confirmar Chamado').first().json.responsavel || 'Administração'}*.` }}",
         "requestOptions": {}
       },
       "type": "n8n-nodes-waha.WAHA",
       "typeVersion": 202411,
       "position": [
-        4800,
-        1936
+        7104,
+        1408
       ],
-      "id": "0cc46a1f-c980-421a-88e9-a3a275ad4496",
+      "id": "b3c3a791-d556-4c64-a85e-3cda509d00d3",
       "name": "Avisar Responsavel Confirmacao",
       "credentials": {
         "wahaApi": {
-          "id": "PQRcGzgOgnmLCusF",
+          "id": "VzDH2gAvHl2zEJnL",
           "name": "WAHA account"
         }
       },
@@ -838,14 +636,14 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        4576,
-        2080
+        6656,
+        1552
       ],
-      "id": "6479731e-995f-40cb-8708-f3ecca316010",
+      "id": "3e61af15-630b-4d38-bbe6-0be5c7682a23",
       "name": "Resolver Chamado",
       "credentials": {
         "postgres": {
-          "id": "RShdjD2hVLmjIyBj",
+          "id": "2pbpcOFmbeTCpERU",
           "name": "Postgres account"
         }
       }
@@ -855,21 +653,21 @@
         "resource": "Chatting",
         "operation": "Send Text",
         "session": "={{ $('Preparar Comando').first().json.session || 'default' }}",
-        "chatId": "={{ $('Preparar Comando').first().json.chatId }}",
+        "chatId": "={{ $('Normalizar Webhook').item.json.chamado_responsavel_whatsapp }}@c.us",
         "text": "={{ `Chamado *${$('Resolver Chamado').first().json.protocolo}* marcado como *RESOLVIDO*! ✅ Obrigado pelo retorno.\\n\\nCaso o problema volte a ocorrer, basta enviar *REABRIR*.` }}",
         "requestOptions": {}
       },
       "type": "n8n-nodes-waha.WAHA",
       "typeVersion": 202411,
       "position": [
-        4800,
-        2080
+        6880,
+        1552
       ],
-      "id": "0262fc0e-dbea-4200-af5f-0502643219e0",
+      "id": "d4fcaa34-7f8e-4834-93c4-41242ef4d67b",
       "name": "Avisar Morador Resolvido",
       "credentials": {
         "wahaApi": {
-          "id": "PQRcGzgOgnmLCusF",
+          "id": "VzDH2gAvHl2zEJnL",
           "name": "WAHA account"
         }
       }
@@ -885,14 +683,14 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        4576,
-        2208
+        6656,
+        1680
       ],
-      "id": "c072ce24-a786-42c8-a85c-3ecb1a19022f",
+      "id": "70866bda-4dc1-4137-912b-61a8ab713e3b",
       "name": "Reabrir Chamado",
       "credentials": {
         "postgres": {
-          "id": "RShdjD2hVLmjIyBj",
+          "id": "2pbpcOFmbeTCpERU",
           "name": "Postgres account"
         }
       }
@@ -902,21 +700,21 @@
         "resource": "Chatting",
         "operation": "Send Text",
         "session": "={{ $('Preparar Comando').first().json.session || 'default' }}",
-        "chatId": "={{ (() => { const raw = String($('Reabrir Chamado').first().json.responsavel_whatsapp || $('Preparar Comando').first().json.responsavel_whatsapp || '').trim(); if (!raw) return $('Preparar Comando').first().json.chatId; return raw.includes('@') ? raw : `${raw.replace(/\\D/g, '')}@s.whatsapp.net`; })() }}",
+        "chatId": "={{ $('Normalizar Webhook').item.json.chamado_responsavel_whatsapp }}@c.us",
         "text": "={{ `Chamado *${$('Reabrir Chamado').first().json.protocolo}* foi *REABERTO*! 🔄 Nossa equipe (${$('Reabrir Chamado').first().json.responsavel || 'Administração'}) já foi notificada para verificar novamente.` }}",
         "requestOptions": {}
       },
       "type": "n8n-nodes-waha.WAHA",
       "typeVersion": 202411,
       "position": [
-        4800,
-        2224
+        6880,
+        1696
       ],
-      "id": "78473e8f-605a-4e21-bcba-b129dca9ee33",
+      "id": "c0086a33-c3fc-400d-903a-b98459262ad6",
       "name": "Avisar Responsavel Reabertura",
       "credentials": {
         "wahaApi": {
-          "id": "PQRcGzgOgnmLCusF",
+          "id": "VzDH2gAvHl2zEJnL",
           "name": "WAHA account"
         }
       },
@@ -933,14 +731,14 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        4576,
-        2352
+        6656,
+        1824
       ],
-      "id": "356dffcb-7707-4095-8acb-bacaa2aa699a",
+      "id": "5187f69a-0c33-4df2-bec4-222b98c01397",
       "name": "Cancelar Chamado",
       "credentials": {
         "postgres": {
-          "id": "RShdjD2hVLmjIyBj",
+          "id": "2pbpcOFmbeTCpERU",
           "name": "Postgres account"
         }
       }
@@ -950,21 +748,21 @@
         "resource": "Chatting",
         "operation": "Send Text",
         "session": "={{ $('Preparar Comando').first().json.session || 'default' }}",
-        "chatId": "={{ $('Preparar Comando').first().json.chatId }}",
+        "chatId": "={{ $('Normalizar Webhook').item.json.chamado_responsavel_whatsapp }}@c.us",
         "text": "={{ `Chamado *${$('Cancelar Chamado').first().json.protocolo}* foi *CANCELADO* conforme solicitado. 🗑️\\n\\nSe precisar de algo mais, é só mandar uma mensagem por aqui!` }}",
         "requestOptions": {}
       },
       "type": "n8n-nodes-waha.WAHA",
       "typeVersion": 202411,
       "position": [
-        4800,
-        2400
+        6880,
+        1872
       ],
-      "id": "4bbb3c44-8b76-49f7-8cf5-2a239c21587c",
+      "id": "f471c74f-f11b-4ce5-8f97-dd7ca1df7a92",
       "name": "Avisar Morador Cancelado",
       "credentials": {
         "wahaApi": {
-          "id": "PQRcGzgOgnmLCusF",
+          "id": "VzDH2gAvHl2zEJnL",
           "name": "WAHA account"
         }
       }
@@ -974,21 +772,21 @@
         "resource": "Chatting",
         "operation": "Send Text",
         "session": "={{ $('Preparar Comando').first().json.session || 'default' }}",
-        "chatId": "={{ $('Preparar Comando').first().json.chatId }}",
+        "chatId": "={{ $('Normalizar Webhook').item.json.chamado_responsavel_whatsapp }}@c.us",
         "text": "{{ `Não encontrei nenhum chamado vinculado ao seu número no momento. 🔎\\n\\nSe quiser abrir uma nova solicitação, basta descrever o problema e informar sua *unidade/apartamento*.` }}",
         "requestOptions": {}
       },
       "type": "n8n-nodes-waha.WAHA",
       "typeVersion": 202411,
       "position": [
-        4576,
-        1616
+        6656,
+        1088
       ],
-      "id": "0c6e4741-22ca-45f1-b14a-39c281e4a134",
+      "id": "eec3a594-8ab1-477c-9ef7-1b29f840a7f1",
       "name": "Chamado Nao Encontrado",
       "credentials": {
         "wahaApi": {
-          "id": "PQRcGzgOgnmLCusF",
+          "id": "VzDH2gAvHl2zEJnL",
           "name": "WAHA account"
         }
       }
@@ -998,21 +796,21 @@
         "resource": "Chatting",
         "operation": "Send Text",
         "session": "={{ $('Preparar Comando').item.json.session }}",
-        "chatId": "={{ $('Preparar Comando').item.json.chatId }}",
+        "chatId": "={{ $('Normalizar Webhook').item.json.chamado_responsavel_whatsapp }}@c.us",
         "text": "=Não entendi o comando. Use CONFIRMO, STATUS, RESOLVIDO ou REABRIR. Para abrir um novo chamado, envie o relato do problema.",
         "requestOptions": {}
       },
       "type": "n8n-nodes-waha.WAHA",
       "typeVersion": 202411,
       "position": [
-        4592,
-        2560
+        6672,
+        2016
       ],
-      "id": "67c8011b-2a73-4638-ac14-6f2277a1b7cb",
+      "id": "dc55aa63-9250-4bdc-b228-e2dbcf57cb66",
       "name": "Comando Nao Reconhecido",
       "credentials": {
         "wahaApi": {
-          "id": "PQRcGzgOgnmLCusF",
+          "id": "VzDH2gAvHl2zEJnL",
           "name": "WAHA account"
         }
       }
@@ -1028,14 +826,14 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        5536,
-        1664
+        7728,
+        880
       ],
-      "id": "e207d7db-7115-45f9-a61e-9cfcd28c215f",
+      "id": "e649608a-d75c-4c4a-bde4-442783eb8106",
       "name": "Metrica Falha Envio Chamado",
       "credentials": {
         "postgres": {
-          "id": "RShdjD2hVLmjIyBj",
+          "id": "2pbpcOFmbeTCpERU",
           "name": "Postgres account"
         }
       }
@@ -1050,195 +848,40 @@
       "type": "@n8n/n8n-nodes-langchain.memoryRedisChat",
       "typeVersion": 1.6,
       "position": [
-        3968,
-        1392
+        5024,
+        1008
       ],
-      "id": "de5cc64b-1676-4b04-a71b-84b7639f2532",
+      "id": "501d84f3-1946-41bc-89d4-e9380716e9eb",
       "name": "Memoria Chamado",
       "credentials": {
         "redis": {
-          "id": "d4KKBy4xJOSzjGUd",
+          "id": "BIom8Zyibt1kEwVM",
           "name": "Redis account"
         }
       }
     },
     {
       "parameters": {
-        "assignments": {
-          "assignments": [
-            {
-              "id": "9487a668-d405-418a-a0b1-cdf999d1ee94",
-              "name": "session",
-              "value": "={{ $('Classificar').item.json.body.session }}",
-              "type": "string"
-            },
-            {
-              "id": "b32f3f08-9b8e-425a-a849-5b51c769d331",
-              "name": "chatId",
-              "value": "={{ $('Classificar').item.json.body.payload.from }}",
-              "type": "string"
-            },
-            {
-              "id": "706aa0ac-080a-4c92-a27e-3fd54d74f5cd",
-              "name": "message",
-              "value": "={{ $('Classificar').item.json.body.payload.body }}",
-              "type": "string"
-            },
-            {
-              "id": "c275cbc5-9042-40d0-a8ee-b13c8b8e9864",
-              "name": "pushName",
-              "value": "={{ $('Classificar').item.json.body.payload._data.Info.PushName }}",
-              "type": "string"
-            },
-            {
-              "id": "31325484-2719-4797-9d64-cdcb5e19a261",
-              "name": "morador_whatsapp",
-              "value": "={{ $('Classificar').item.json.body.payload._data.Info.SenderAlt }}",
-              "type": "string"
-            }
-          ]
-        },
-        "options": {}
-      },
-      "type": "n8n-nodes-base.set",
-      "typeVersion": 3.5,
-      "position": [
-        2592,
-        816
-      ],
-      "id": "9d19bc36-8b7e-43ca-8413-ebe4e9750c8b",
-      "name": "EF_Encomenda_Resposta"
-    },
-    {
-      "parameters": {
-        "assignments": {
-          "assignments": [
-            {
-              "id": "c6863489-4ab0-4cca-9381-28be3b437530",
-              "name": "session",
-              "value": "={{ $('Classificar').item.json.body.session }}",
-              "type": "string"
-            },
-            {
-              "id": "cf6f195d-1bbe-43f7-86bc-0ea03bddcf76",
-              "name": "chatId",
-              "value": "={{ $('Classificar').item.json.body.payload.from }}",
-              "type": "string"
-            },
-            {
-              "id": "235cddbe-83f4-4cce-b22b-6464e05cab70",
-              "name": "message",
-              "value": "={{ $('Classificar').item.json.body.payload.body }}",
-              "type": "string"
-            },
-            {
-              "id": "5706843b-6588-4b97-b670-668c93e21378",
-              "name": "pushName",
-              "value": "={{ $('Classificar').item.json.body.payload._data.Info.PushName }}",
-              "type": "string"
-            },
-            {
-              "id": "e18efa3f-cfa8-412b-8f42-eddace35617e",
-              "name": "morador_whatsapp",
-              "value": "={{ $('Classificar').item.json.body.payload._data.Info.SenderAlt }}",
-              "type": "string"
-            },
-            {
-              "id": "79a0ceda-2e7d-47ca-b961-28db83dd7671",
-              "name": "payload_id",
-              "value": "={{ $('Classificar').item.json.body.payload.id }}",
-              "type": "string"
-            }
-          ]
-        },
-        "options": {}
-      },
-      "type": "n8n-nodes-base.set",
-      "typeVersion": 3.5,
-      "position": [
-        2960,
-        1472
-      ],
-      "id": "409d472a-2d5c-4187-a7f9-f7479290d894",
-      "name": "EF_Consultar_Chamados"
-    },
-    {
-      "parameters": {
-        "jsCode": "return (function parseResposta($) {\n  const norm = $('Normalizar Webhook').item.json || {};\n  const morador = $('Filtra Morador').item.json || {};\n  const telefone = value => {\n    const raw = String(value || '');\n    if (raw.includes('@') && !/@(?:c\\.us|s\\.whatsapp\\.net)$/.test(raw)) return '';\n    const digits = raw.split('@')[0].replace(/\\D/g, '');\n    if (/^\\d{10,11}$/.test(digits)) return '55' + digits;\n    return /^55\\d{10,11}$/.test(digits) ? digits : '';\n  };\n  const sender = /@(?:c\\.us|s\\.whatsapp\\.net)$/.test(String(norm.chat_id || ''))\n    ? telefone(norm.chat_id) : telefone(norm.chamado_responsavel_whatsapp);\n  if (!sender || morador.ativo !== true || telefone(morador.whatsapp) !== sender) {\n    throw new Error('Remetente não vinculado a um morador ativo.');\n  }\n  const texto = String(norm.mensagem || norm.texto || norm.text || norm.chamado_relato || '').trim();\n  const normalized = texto.toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g, '');\n  const command = normalized.match(/^(recebi|retirei|peguei|ja peguei|ok|li|ciente|consultar|encomenda)(?:\\s+(?:(?:codigo|protocolo)\\s*[:#-]?\\s*)?([0-9]{4,10}|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}))?[.!]?$/);\n  const retirada = command && ['recebi','retirei','peguei','ja peguei'].includes(command[1]);\n  return { json: {\n    session: norm.session || 'default', chat_id: norm.chat_id || '', texto,\n    acao: retirada ? 'confirmar_retirada' : 'confirmar_leitura',\n    seletor: command?.[2] || '', comando_valido: Boolean(command),\n    morador_whatsapp: sender, morador_nome: morador.nome || '',\n    morador_bloco: morador.bloco || '', morador_andar: morador.andar || '',\n    morador_apartamento: morador.apartamento || '',\n  } };\n})($);"
-      },
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [
-        2944,
-        816
-      ],
-      "id": "0226668c-d81a-4809-b73c-c2ff1e0d4ce7",
-      "name": "Parse_Encomenda_Resposta",
-      "alwaysOutputData": true
-    },
-    {
-      "parameters": {
-        "jsCode": "// Leitura segura dos nós anteriores (funciona tanto via webhook quanto via execução manual EF_Consultar_Chamados)\nconst manual = $('EF_Consultar_Chamados').isExecuted ? ($('EF_Consultar_Chamados').first().json || {}) : {};\nconst norm = $('Normalizar Webhook').isExecuted ? ($('Normalizar Webhook').first().json || {}) : {};\nconst payload = $('Estruturar Payload').isExecuted ? ($('Estruturar Payload').first().json || {}) : {};\nconst moradorDb = $('Filtra Morador').isExecuted ? ($('Filtra Morador').first().json || {}) : {};\nconst geminiOut = $('Extrair Dados IA').isExecuted ? ($('Extrair Dados IA').first().json?.output || {}) : {};\nconst rawBody = $json.body || {};\n\n// 1. Identificação do usuário e sessão\nconst session = manual.session || norm.session || 'default';\n\nconst chatId =\n  manual.chatId ||\n  norm.chat_id ||\n  norm.chatId ||\n  geminiOut.identificador_usuario ||\n  rawBody.TargetChat ||\n  rawBody.TargetSender ||\n  '';\n\nconst moradorWhatsapp =\n  manual.morador_whatsapp ||\n  norm.morador_whatsapp ||\n  norm.whatsapp ||\n  norm.telefone ||\n  geminiOut.identificador_usuario ||\n  rawBody.TargetSender ||\n  chatId ||\n  '';\n\n// Dados cadastrais do morador (para garantir consulta mesmo quando chatId vier como @lid)\nconst bloco = payload.morador?.bloco || moradorDb.bloco || '';\nconst andar = payload.morador?.andar || moradorDb.andar || '';\nconst apartamento = payload.morador?.apartamento || moradorDb.apartamento || '';\n\n// 2. Texto da mensagem recebida\nconst texto = String(\n  manual.message ||\n  manual.texto ||\n  norm.texto ||\n  norm.mensagem ||\n  norm.body ||\n  rawBody.Message?.conversation ||\n  rawBody.RawMessage?.conversation ||\n  ''\n).trim();\n\n// 3. Extrai protocolo UUID se o morador tiver informado na mensagem\nconst uuidMatch = texto.match(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i);\nconst protocolo = uuidMatch\n  ? uuidMatch[0]\n  : (manual.protocolo || payload.chamado?.protocolo || '');\n\nreturn [\n  {\n    json: {\n      session,\n      chatId,\n      chat_id: chatId,\n      morador_whatsapp: moradorWhatsapp,\n      bloco,\n      andar,\n      apartamento,\n      texto,\n      message: texto,\n      protocolo\n    }\n  }\n];"
-      },
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [
-        3184,
-        1664
-      ],
-      "id": "58964967-33af-47d0-8184-9266b19ca325",
-      "name": "Parse_Consultar_Chamados"
-    },
-    {
-      "parameters": {
-        "url": "={{ $json.contexto.media_url }}",
+        "url": "={{ $('Normalizar Webhook').item.json.media_url }}",
         "options": {
           "response": {
             "response": {
               "responseFormat": "file"
             }
           }
-        },
-        "authentication": "genericCredentialType",
-        "genericAuthType": "httpHeaderAuth"
+        }
       },
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.5,
       "position": [
-        1392,
-        544
+        3632,
+        208
       ],
-      "id": "bf71691c-ae5a-4d38-bea8-8c1772360af6",
+      "id": "8d666fd3-6870-4d02-b070-a6e243aaba6b",
       "name": "Baixar Imagem1",
       "retryOnFail": true,
       "waitBetweenTries": 2000,
-      "onError": "continueErrorOutput",
-      "credentials": {
-        "httpHeaderAuth": {
-          "name": "WAHA Midia - configurar X-Api-Key"
-        }
-      }
-    },
-    {
-      "parameters": {
-        "operation": "executeQuery",
-        "query": "CREATE EXTENSION IF NOT EXISTS \"pgcrypto\";\n\n-- 1. Tabela de Moradores (Chave Primária Composta: bloco + andar + apartamento)\nCREATE TABLE IF NOT EXISTS moradores (\n  bloco VARCHAR(20) NOT NULL,\n  andar VARCHAR(20) NOT NULL,\n  apartamento VARCHAR(20) NOT NULL,\n  nome VARCHAR(150) NOT NULL,\n  whatsapp VARCHAR(20) UNIQUE NOT NULL,\n  endereco VARCHAR(255),\n  complemento VARCHAR(100),\n  ativo BOOLEAN NOT NULL DEFAULT TRUE,\n  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),\n  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),\n\n  CONSTRAINT pk_moradores PRIMARY KEY (bloco, andar, apartamento)\n);\n\nCREATE INDEX IF NOT EXISTS idx_moradores_unidade ON moradores (apartamento, bloco);\nCREATE INDEX IF NOT EXISTS idx_moradores_nome ON moradores (LOWER(nome));\n\n-- 2. Tabela de Responsáveis / Funcionários da Portaria\nCREATE TABLE IF NOT EXISTS responsaveis (\n  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),\n  nome VARCHAR(150) NOT NULL,\n  whatsapp VARCHAR(20) UNIQUE NOT NULL,\n  chat_id VARCHAR(50),\n  cargo VARCHAR(50) DEFAULT 'PORTEIRO',\n  ativo BOOLEAN NOT NULL DEFAULT TRUE,\n  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),\n  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()\n);\n\n-- 3. Tabela de Encomendas (Vinculada pela Chave Composta do Morador)\nCREATE TABLE IF NOT EXISTS encomendas (\n  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),\n  morador_bloco VARCHAR(20),\n  morador_andar VARCHAR(20),\n  morador_apartamento VARCHAR(20),\n  protocolo UUID UNIQUE NOT NULL,\n  codigo_retirada VARCHAR(10) NOT NULL,\n  status VARCHAR(30) NOT NULL DEFAULT 'AGUARDANDO_RETIRADA',\n  destinatario_nome VARCHAR(150),\n  destinatario_apartamento VARCHAR(20),\n  destinatario_bloco VARCHAR(20),\n  destinatario_andar VARCHAR(20),\n  destinatario_endereco VARCHAR(255),\n  dados_remetente VARCHAR(255),\n  media_url TEXT,\n  imagem_legivel BOOLEAN NOT NULL DEFAULT FALSE,\n  data_recebimento TIMESTAMPTZ NOT NULL DEFAULT NOW(),\n  data_retirada TIMESTAMPTZ,\n  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),\n  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),\n\n  CONSTRAINT fk_encomendas_morador\n    FOREIGN KEY (morador_bloco, morador_andar, morador_apartamento)\n    REFERENCES moradores (bloco, andar, apartamento)\n    ON UPDATE CASCADE\n    ON DELETE SET NULL\n);\n\nCREATE INDEX IF NOT EXISTS idx_encomendas_morador_status ON encomendas (morador_bloco, morador_andar, morador_apartamento, status);\nCREATE INDEX IF NOT EXISTS idx_encomendas_codigo_retirada ON encomendas (codigo_retirada);\n\n-- 4. Tabela de Chamados (Vinculada pela Chave Composta do Morador)\nCREATE TABLE IF NOT EXISTS chamados (\n  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),\n  morador_bloco VARCHAR(20),\n  morador_andar VARCHAR(20),\n  morador_apartamento VARCHAR(20),\n  protocolo UUID UNIQUE NOT NULL,\n  status VARCHAR(30) NOT NULL DEFAULT 'ABERTO',\n  relato_morador TEXT,\n  resumo TEXT,\n  responsavel_whatsapp VARCHAR(20),\n  responsavel_chat_id VARCHAR(50),\n  dados_faltantes TEXT,\n  mensagem_resposta TEXT,\n  data_abertura TIMESTAMPTZ NOT NULL DEFAULT NOW(),\n  data_fechamento TIMESTAMPTZ,\n  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),\n  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),\n\n  CONSTRAINT fk_chamados_morador\n    FOREIGN KEY (morador_bloco, morador_andar, morador_apartamento)\n    REFERENCES moradores (bloco, andar, apartamento)\n    ON UPDATE CASCADE\n    ON DELETE SET NULL\n);\n\nALTER TABLE chamados ADD COLUMN IF NOT EXISTS responsavel_chat_id VARCHAR(50);\n\nCREATE INDEX IF NOT EXISTS idx_chamados_morador_status ON chamados (morador_bloco, morador_andar, morador_apartamento, status);\nCREATE INDEX IF NOT EXISTS idx_chamados_responsavel ON chamados (responsavel_whatsapp);\n\n-- 5. Função e Triggers de updated_at\nCREATE OR REPLACE FUNCTION atualizar_updated_at()\nRETURNS TRIGGER AS $$\nBEGIN\n  NEW.updated_at = NOW();\n  RETURN NEW;\nEND;\n$$ LANGUAGE plpgsql;\n\nDROP TRIGGER IF EXISTS trg_moradores_updated_at ON moradores;\nCREATE TRIGGER trg_moradores_updated_at\n  BEFORE UPDATE ON moradores\n  FOR EACH ROW EXECUTE FUNCTION atualizar_updated_at();\n\nDROP TRIGGER IF EXISTS trg_responsaveis_updated_at ON responsaveis;\nCREATE TRIGGER trg_responsaveis_updated_at\n  BEFORE UPDATE ON responsaveis\n  FOR EACH ROW EXECUTE FUNCTION atualizar_updated_at();\n\nDROP TRIGGER IF EXISTS trg_encomendas_updated_at ON encomendas;\nCREATE TRIGGER trg_encomendas_updated_at\n  BEFORE UPDATE ON encomendas\n  FOR EACH ROW EXECUTE FUNCTION atualizar_updated_at();\n\nDROP TRIGGER IF EXISTS trg_chamados_updated_at ON chamados;\nCREATE TRIGGER trg_chamados_updated_at\n  BEFORE UPDATE ON chamados\n  FOR EACH ROW EXECUTE FUNCTION atualizar_updated_at();\n\n-- 6. Retorno protegido contra valores undefined/null (para execução no n8n)\nSELECT\n  '{{ JSON.stringify($json.contexto || {}).replace(/'/g, \"''\") }}'::jsonb AS contexto,\n  '{{ JSON.stringify($json.morador || {}).replace(/'/g, \"''\") }}'::jsonb AS morador,\n  '{{ JSON.stringify($json.encomenda || {}).replace(/'/g, \"''\") }}'::jsonb AS encomenda,\n  '{{ JSON.stringify($json.chamado || {}).replace(/'/g, \"''\") }}'::jsonb AS chamado;",
-        "options": {}
-      },
-      "type": "n8n-nodes-base.postgres",
-      "typeVersion": 2.8,
-      "position": [
-        592,
-        176
-      ],
-      "id": "d85f66c0-fa4b-4076-9661-e8c49d52c4da",
-      "name": "Execute a SQL query",
-      "credentials": {
-        "postgres": {
-          "id": "RShdjD2hVLmjIyBj",
-          "name": "Postgres account"
-        }
-      }
+      "onError": "continueErrorOutput"
     },
     {
       "parameters": {
@@ -1251,30 +894,30 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        2400,
-        528
+        4608,
+        192
       ],
-      "id": "1bfefebd-2242-42f2-be5b-e2649007ff61",
+      "id": "46d2731b-81fb-4183-b03e-92af0e4ef45c",
       "name": "Buscar Morador1",
       "alwaysOutputData": true,
       "credentials": {
         "postgres": {
-          "id": "RShdjD2hVLmjIyBj",
+          "id": "2pbpcOFmbeTCpERU",
           "name": "Postgres account"
         }
       }
     },
     {
       "parameters": {
-        "jsCode": "const itemAtual = $input.first().json;\n\n// 1. Busca segura do payload base (mantém seus UUIDs, protocolo, codigo_retirada e datas originais)\nlet base = null;\nconst nomesPossiveis = ['Estruturar Payload', 'Code in JavaScript'];\n\nfor (const nome of nomesPossiveis) {\n  try {\n    const encontrado = $(nome).first()?.json;\n    if (encontrado && encontrado.contexto && encontrado.encomenda) {\n      base = encontrado;\n      break;\n    }\n  } catch (e) {}\n}\n\nif (!base) {\n  base = {\n    contexto: itemAtual.contexto || {},\n    morador: {\n      id: null, nome: null, whatsapp: null, endereco: null,\n      apartamento: null, andar: null, bloco: null, complemento: null, ativo: null\n    },\n    encomenda: itemAtual.encomenda || {},\n    chamado: itemAtual.chamado || {}\n  };\n}\n\n// 2. Extrai o JSON retornado pelo agente\nconst rawOutput =\n  itemAtual.output ??\n  itemAtual.text ??\n  itemAtual.response ??\n  itemAtual.content ??\n  itemAtual;\n\nlet ia = {};\nif (typeof rawOutput === 'object' && rawOutput !== null && !rawOutput.contexto) {\n  ia = rawOutput;\n} else if (typeof rawOutput === 'string') {\n  try {\n    const limpo = rawOutput.replace(/```json/gi, '').replace(/```/g, '').trim();\n    const match = limpo.match(/\\{[\\s\\S]*\\}/);\n    ia = match ? JSON.parse(match[0]) : {};\n  } catch (e) {\n    ia = {};\n  }\n}\n\n// Helper: converte strings vazias \"\" ou espaços em null\nconst limparTexto = (valor) => {\n  if (valor === undefined || valor === null) return null;\n  const texto = String(valor).trim();\n  return texto.length > 0 ? texto : null;\n};\n\nconst imagemLegivel = Boolean(ia.imagem_legivel);\n\n// 3. Recupera o arquivo binário da imagem baixada (caso exista)\nlet binaryData = undefined;\ntry {\n  binaryData = $('Baixar Imagem1').first()?.binary;\n} catch (e) {}\n\n// 4. Monta o objeto consolidado final\nconst resultado = {\n  json: {\n    ...base,\n    contexto: {\n      ...base.contexto,\n      imagem_legivel: imagemLegivel\n    },\n    encomenda: {\n      ...base.encomenda,\n      destinatario_nome: limparTexto(ia.destinatario_nome) ?? base.encomenda.destinatario_nome ?? null,\n      destinatario_apartamento: limparTexto(ia.destinatario_apartamento) ?? base.encomenda.destinatario_apartamento ?? null,\n      destinatario_bloco: limparTexto(ia.destinatario_bloco) ?? base.encomenda.destinatario_bloco ?? null,\n      destinatario_andar: limparTexto(ia.destinatario_andar) ?? base.encomenda.destinatario_andar ?? null,\n      destinatario_endereco: limparTexto(ia.destinatario_endereco) ?? base.encomenda.destinatario_endereco ?? null,\n      dados_remetente: limparTexto(ia.dados_remetente) ?? base.encomenda.dados_remetente ?? null,\n      imagem_legivel: imagemLegivel\n    }\n  }\n};\n\nif (binaryData) {\n  resultado.binary = binaryData;\n}\n\nreturn [resultado];"
+        "jsCode": "// ============================================================================\n// 1. BUSCA SEGURA DO PAYLOAD BASE (mantém UUIDs, protocolo e datas originais)\n// ============================================================================\nlet baseOriginal = null;\nconst nomesPossiveis = ['Estruturar Payload'];\n\nfor (const nome of nomesPossiveis) {\n  try {\n    const encontrado = $(nome).first()?.json;\n    if (encontrado && encontrado.contexto && encontrado.encomenda) {\n      baseOriginal = encontrado;\n      break;\n    }\n  } catch (e) {}\n}\n\nif (!baseOriginal) {\n  baseOriginal = {\n    contexto: {},\n    morador: {\n      id: null, nome: null, whatsapp: null, endereco: null,\n      apartamento: null, andar: null, bloco: null, complemento: null, ativo: null\n    },\n    encomenda: {},\n    chamado: {}\n  };\n}\n\n// ============================================================================\n// 2. EXTRAI O JSON RETORNADO PELO AGENTE (\"Extrair Dados IA\")\n// ============================================================================\nlet itemIA = {};\ntry {\n  itemIA = $('Extrair Dados IA').first()?.json || {};\n} catch (e) {}\n\nconst rawOutput =\n  itemIA.output ??\n  itemIA.text ??\n  itemIA.response ??\n  itemIA.content ??\n  itemIA;\n\nlet ia = {};\nif (typeof rawOutput === 'object' && rawOutput !== null && !rawOutput.contexto) {\n  ia = rawOutput;\n} else if (typeof rawOutput === 'string') {\n  try {\n    const limpo = rawOutput.replace(/```json/gi, '').replace(/```/g, '').trim();\n    const match = limpo.match(/\\{[\\s\\S]*\\}/);\n    ia = match ? JSON.parse(match[0]) : {};\n  } catch (e) {\n    ia = {};\n  }\n}\n\nconst limparTexto = (valor) => {\n  if (valor === undefined || valor === null) return null;\n  const texto = String(valor).trim();\n  return texto.length > 0 ? texto : null;\n};\n\nconst imagemLegivel = Boolean(ia.imagem_legivel);\n\n// ============================================================================\n// 3. CAPTURA O RESULTADO RETORNADO PELO NÓ \"Buscar Morador1\" ($input)\n// ============================================================================\nconst resultadosBanco = $input\n  .all()\n  .map((item) => item.json)\n  .filter((row) => row && row.apartamento && row.nome);\n\nconst moradorDb = resultadosBanco.length === 1 ? resultadosBanco[0] : null;\nconst multiplosMoradores = resultadosBanco.length > 1;\n\n// Helpers para geração de ID, Protocolo e Data atual (ISO)\nconst gerarUUID = () => {\n  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {\n    const r = (Math.random() * 16) | 0;\n    const v = c === 'x' ? r : (r & 0x3) | 0x8;\n    return v.toString(16);\n  });\n};\n\nconst agora = new Date();\nconst dataColetaISO = agora.toISOString();\nconst gerarProtocolo = () => {\n  const pad = (n) => String(n).padStart(2, '0');\n  const dataStr = `${agora.getFullYear()}${pad(agora.getMonth() + 1)}${pad(agora.getDate())}`;\n  const rand = Math.floor(1000 + Math.random() * 9000);\n  return `ENC-${dataStr}-${rand}`;\n};\n\n// ============================================================================\n// 4. MONTA O OBJETO \"morador\"\n// ============================================================================\nconst morador = moradorDb\n  ? {\n      nome: moradorDb.nome ?? null,\n      whatsapp: moradorDb.whatsapp ?? null,\n      endereco: moradorDb.endereco ?? null,\n      apartamento: moradorDb.apartamento ?? null,\n      andar: moradorDb.andar ?? null,\n      bloco: moradorDb.bloco ?? null,\n      complemento: moradorDb.complemento ?? null,\n      ativo: moradorDb.ativo ?? true\n    }\n  : {\n      nome: null,\n      whatsapp: null,\n      endereco: null,\n      apartamento: null,\n      andar: null,\n      bloco: null,\n      complemento: null,\n      ativo: null\n    };\n\n// ============================================================================\n// 5. MONTA O OBJETO \"encomenda\" UNIFICADO (IA + Banco + Base)\n// ============================================================================\nconst { morador_id: _ignorarIdEnc, ...encomendaLimpa } = baseOriginal.encomenda || {};\n\nconst destNomeIA = limparTexto(ia.destinatario_nome);\nconst destAptoIA = limparTexto(ia.destinatario_apartamento);\nconst destBlocoIA = limparTexto(ia.destinatario_bloco);\nconst destAndarIA = limparTexto(ia.destinatario_andar);\nconst destEnderecoIA = limparTexto(ia.destinatario_endereco);\nconst remetenteIA = limparTexto(ia.dados_remetente);\n\nconst encomenda = {\n  ...encomendaLimpa,\n  id: encomendaLimpa.id ?? gerarUUID(),\n  protocolo: encomendaLimpa.protocolo ?? gerarProtocolo(),\n  codigo_retirada: null,\n  status: encomendaLimpa.status ?? (moradorDb ? 'aguardando_retirada' : 'pendente_identificacao'),\n  destinatario_nome: destNomeIA ?? encomendaLimpa.destinatario_nome ?? morador.nome ?? null,\n  destinatario_apartamento: destAptoIA ?? encomendaLimpa.destinatario_apartamento ?? morador.apartamento ?? null,\n  destinatario_bloco: destBlocoIA ?? encomendaLimpa.destinatario_bloco ?? morador.bloco ?? null,\n  destinatario_andar: destAndarIA ?? encomendaLimpa.destinatario_andar ?? morador.andar ?? null,\n  destinatario_endereco: destEnderecoIA ?? encomendaLimpa.destinatario_endereco ?? morador.endereco ?? null,\n  dados_remetente: remetenteIA ?? encomendaLimpa.dados_remetente ?? 'Não informado',\n  media_url: encomendaLimpa.media_url ?? baseOriginal.contexto?.media_url ?? null,\n  imagem_legivel: imagemLegivel,\n  data_retirada: null,\n  data_coleta: dataColetaISO,\n  morador_bloco: morador.bloco,\n  morador_andar: morador.andar,\n  morador_apartamento: morador.apartamento\n};\n\n// ============================================================================\n// 6. MONTA O OBJETO \"chamado\" PRESERVANDO OS CAMPOS ORIGINAIS\n// ============================================================================\nconst { morador_id: _ignorarIdCham, ...chamadoLimpo } = baseOriginal.chamado || {};\nconst chamado = {\n  ...chamadoLimpo,\n  morador_bloco: baseOriginal.chamado?.data_abertura == null ? null : morador.bloco,\n  morador_andar: baseOriginal.chamado?.data_abertura == null ? null : morador.andar,\n  morador_apartamento: baseOriginal.chamado?.data_abertura == null ? null : morador.apartamento\n};\n\n// ============================================================================\n// 7. RECUPERA O ARQUIVO BINÁRIO E ENTREGA O JSON COMPLETO\n// ============================================================================\nlet binaryData = undefined;\ntry {\n  binaryData = $('Baixar Imagem1').first()?.binary;\n} catch (e) {}\n\nconst resultado = {\n  json: {\n    contexto: {\n      ...baseOriginal.contexto,\n      imagem_legivel: imagemLegivel,\n      morador_encontrado: Boolean(moradorDb),\n      multiplos_moradores: multiplosMoradores\n    },\n    morador,\n    encomenda,\n    chamado\n  }\n};\n\nif (binaryData) {\n  resultado.binary = binaryData;\n}\n\nreturn [resultado];"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2112,
-        528
+        4336,
+        192
       ],
-      "id": "899833c3-845b-498b-9916-9edf669aa666",
+      "id": "d1ff0fb1-1275-462f-8a5e-ab433048f49e",
       "name": "Consolidar Dados"
     },
     {
@@ -1283,16 +926,16 @@
         "text": "=Analise a etiqueta da encomenda na mídia anexada ou no texto/transcrição abaixo e extraia os dados para preencher o JSON.\n\nTexto/Transcrição:\n{{ $json.text || $('Normalizar Webhook').first().json.texto || $('Normalizar Webhook').first().json.caption || 'Analisar mídia anexada.' }}\n\nDados base de contexto (preserve os metadados existentes e preencha apenas os campos vazios encontrados na etiqueta):\n{{ JSON.stringify($('Estruturar Payload').first().json.encomenda || {}, null, 2) }}",
         "hasOutputParser": true,
         "options": {
-          "systemMessage": "=Você é um sistema de leitura óptica (OCR) e extração de dados de etiquetas de encomendas.\nAnalise a imagem, o áudio transcrito ou o texto fornecido e extraia exclusivamente as informações presentes na entrada.\n\nRegras obrigatórias:\n1. Retorne apenas um objeto JSON válido, sem blocos de markdown, sem explicações e sem texto adicional.\n2. Nunca invente, deduza ou complete informações ausentes. Se um dado não estiver claramente visível ou informado, preencha o campo com string vazia \"\" (não utilize null).\n3. Preserve exatamente como recebidos os metadados de sistema (id, morador_id, protocolo, codigo_retirada, status, media_url, data_recebimento, data_retirada, created_at, updated_at).\n4. Em \"destinatario_andar\", extraia apenas dígitos numéricos em formato texto (ex: \"4\"). Se não houver, deixe \"\".\n5. Defina \"imagem_legivel\" como true apenas se houver identificação clara de destinatário ou unidade; caso contrário, defina como false."
+          "systemMessage": "=Você é um sistema de leitura óptica (OCR) e extração de dados de etiquetas de encomendas.\nAnalise a imagem, o áudio transcrito ou o texto fornecido e extraia exclusivamente as informações presentes na entrada.\n\nRegras obrigatórias:\n1. Retorne apenas um objeto JSON válido, sem blocos de markdown, sem explicações e sem texto adicional.\n2. Nunca invente, deduza ou complete informações ausentes. Se um dado não estiver claramente visível ou informado, preencha o campo com string vazia \"\" (não utilize null).\n3. Preserve exatamente como recebidos os metadados de sistema (id, morador_id, protocolo, codigo_retirada, status, media_url, data_recebimento, data_retirada, created_at, updated_at).\n4. Em \"destinatario_andar\", extraia apenas dígitos numéricos em formato texto (ex: \"4\"). Se não houver, deixe \"\".\n5. Defina \"imagem_legivel\" como true apenas se houver identificação clara de destinatário ou unidade; caso contrário, defina como false.\n6. Dados carregue apenas o dado específico ex:\nao inves de \n\"destinatario_bloco\": \"Bloco A\" use apenas \"A\" e vice versa.   "
         }
       },
-      "id": "98c7d5c1-0507-43d2-b1b2-90e275945c90",
+      "id": "e1db6b70-afb4-49da-a22d-6564ccace871",
       "name": "Extrair Dados IA",
       "type": "@n8n/n8n-nodes-langchain.agent",
       "typeVersion": 2,
       "position": [
-        1744,
-        528
+        3920,
+        192
       ],
       "alwaysOutputData": true,
       "executeOnce": true,
@@ -1313,7 +956,7 @@
             },
             {
               "name": "chat_id",
-              "value": "={{$json.body.payload.from}}",
+              "value": "={{ $json.body.payload.from }}",
               "type": "string",
               "id": "2f4c2374-f0db-42a9-8773-6671c62001f3"
             },
@@ -1537,26 +1180,26 @@
         },
         "options": {}
       },
-      "id": "de82616b-8f1d-470a-9a1c-59ac14c7a8ab",
+      "id": "f2961ad6-8777-42a1-bea3-213ca58cf3f7",
       "name": "Normalizar Webhook",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        256,
-        544
+        2320,
+        224
       ]
     },
     {
       "parameters": {
-        "jsCode": "const entrada = $input.first().json;\n\n// Busca segura dos dados do nó Normalizar (funciona mesmo se executado isoladamente)\nlet norm = entrada;\ntry {\n  const n = $('Extrai dados Webhook').first()?.json;\n  if (n) norm = n;\n} catch (e) {\n  norm = entrada;\n}\n\nconst agoraISO = new Date().toISOString();\n\n// Helper para gerar UUID v4\nconst gerarUUID = () =>\n  'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {\n    const r = (Math.random() * 16) | 0;\n    const v = c === 'x' ? r : (r & 0x3) | 0x8;\n    return v.toString(16);\n  });\n\n// Helper para converter string vazia \"\" ou undefined em null\nconst toNull = (val) =>\n  val !== undefined && val !== null && String(val).trim() !== \"\" ? String(val).trim() : null;\n\n// Helper para limpar número de WhatsApp (apenas dígitos, ignorando sufixos @c.us / @lid)\nconst limparTelefone = (tel) => {\n  const limpo = toNull(tel);\n  if (!limpo) return null;\n  const apenasNumero = String(limpo).split('@')[0].replace(/\\D/g, '');\n  return apenasNumero.length >= 10 ? apenasNumero : null;\n};\n\nconst remetenteWhatsapp = limparTelefone(norm.chamado_responsavel_whatsapp);\nconst responsavelWhatsapp = limparTelefone(norm.representante_whatsapp);\n\n// 1. Objeto MORADOR (100% vazio - será preenchido apenas após o SELECT no banco)\nconst morador = {\n  id: null,\n  nome: null,\n  whatsapp: null,\n  endereco: null,\n  apartamento: null,\n  andar: null,\n  bloco: null,\n  complemento: null,\n  ativo: null\n};\n\n// 2. Objeto ENCOMENDA\nconst encomenda = {\n  id:null,\n  morador_id: null,\n  protocolo: null,\n  codigo_retirada: null,\n  status: null,\n  destinatario_nome: null,\n  destinatario_apartamento: null,\n  destinatario_bloco: null,\n  destinatario_andar: null,\n  destinatario_endereco: null,\n  dados_remetente: null,\n  media_url: null,\n  imagem_legivel: null,\n  data_retirada: null,\n  data_coleta: null\n};\n\n// 3. Objeto CHAMADO (sem texto mockado em mensagem_resposta)\nconst chamado = {\n  id: null,\n  morador_id: null,\n  protocolo: null,\n  status: null,\n  relato_morador: null,\n  resumo: null,\n  responsavel_whatsapp: null,\n  responsavel_chat_id: null,\n  dados_faltantes: null,\n  mensagem_resposta: null,\n  data_abertura: null,\n  data_fechamento: null,\n};\n\n// 4. Retorno unificado\nreturn [\n  {\n    json: {\n      contexto: {\n        session: toNull(norm.session),\n        chat_id: toNull(norm.chat_id),\n        event: toNull(norm.event),\n        from_me: norm.from_me ?? false,\n        mensagem_de_grupos: norm.mensagem_de_grupos ?? false,\n        remetente_nome: norm.chamado_responsavel_nome,\n        remetente_whatsapp: norm.chamado_responsavel_whatsapp,\n        enviar_apenas_responsavel: Boolean(responsavelWhatsapp),\n        mime_type: toNull(norm.mime_type),\n        media_url: toNull(norm.media_url),\n        tem_imagem: norm.temImagem ?? false,\n        imagem_legivel: norm.imagem_legivel ?? false,\n      },\n      morador,\n      encomenda,\n      chamado\n    }\n  }\n];"
+        "jsCode": "const entrada = $input.first().json;\n\n// Busca segura dos dados do nó Normalizar (funciona mesmo se executado isoladamente)\nlet norm = entrada;\ntry {\n  const n = $('Normalizar Webhook').first()?.json;\n  if (n) norm = n;\n} catch (e) {\n  norm = entrada;\n}\n\nconst agoraISO = new Date().toISOString();\n\n// Helper para gerar UUID v4\nconst gerarUUID = () =>\n  'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {\n    const r = (Math.random() * 16) | 0;\n    const v = c === 'x' ? r : (r & 0x3) | 0x8;\n    return v.toString(16);\n  });\n\n// Helper para converter string vazia \"\" ou undefined em null\nconst toNull = (val) =>\n  val !== undefined && val !== null && String(val).trim() !== \"\" ? String(val).trim() : null;\n\n// Helper para limpar número de WhatsApp (apenas dígitos, ignorando sufixos @c.us / @lid)\nconst limparTelefone = (tel) => {\n  const limpo = toNull(tel);\n  if (!limpo) return null;\n  const apenasNumero = String(limpo).split('@')[0].replace(/\\D/g, '');\n  return apenasNumero.length >= 10 ? apenasNumero : null;\n};\n\nconst remetenteWhatsapp = limparTelefone(norm.chamado_responsavel_whatsapp);\nconst responsavelWhatsapp = limparTelefone(norm.representante_whatsapp);\n\n// 1. Objeto MORADOR (100% vazio - será preenchido apenas após o SELECT no banco)\nconst morador = {\n  id: null,\n  nome: null,\n  whatsapp: null,\n  endereco: null,\n  apartamento: null,\n  andar: null,\n  bloco: null,\n  complemento: null,\n  ativo: null\n};\n\n// 2. Objeto ENCOMENDA\nconst encomenda = {\n  id:null,\n  morador_id: null,\n  protocolo: null,\n  codigo_retirada: null,\n  status: null,\n  destinatario_nome: null,\n  destinatario_apartamento: null,\n  destinatario_bloco: null,\n  destinatario_andar: null,\n  destinatario_endereco: null,\n  dados_remetente: null,\n  media_url: null,\n  imagem_legivel: null,\n  data_retirada: null,\n  data_coleta: null\n};\n\n// 3. Objeto CHAMADO (sem texto mockado em mensagem_resposta)\nconst chamado = {\n  id: null,\n  morador_id: null,\n  protocolo: null,\n  status: null,\n  relato_morador: null,\n  resumo: null,\n  responsavel_whatsapp: null,\n  responsavel_chat_id: null,\n  dados_faltantes: null,\n  mensagem_resposta: null,\n  data_abertura: null,\n  data_fechamento: null,\n};\n\n// 4. Retorno unificado\nreturn [\n  {\n    json: {\n      contexto: {\n        session: toNull(norm.session),\n        chat_id: toNull(norm.chat_id),\n        event: toNull(norm.event),\n        from_me: norm.from_me ?? false,\n        mensagem_de_grupos: norm.mensagem_de_grupos ?? false,\n        remetente_nome: norm.chamado_responsavel_nome,\n        remetente_whatsapp: norm.chamado_responsavel_whatsapp,\n        enviar_apenas_responsavel: Boolean(responsavelWhatsapp),\n        mime_type: toNull(norm.mime_type),\n        media_url: toNull(norm.media_url),\n        tem_imagem: norm.temImagem ?? false,\n        imagem_legivel: norm.imagem_legivel ?? false,\n      },\n      morador,\n      encomenda,\n      chamado\n    }\n  }\n];"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        480,
-        544
+        2576,
+        224
       ],
-      "id": "e7b6d418-ec7b-4277-a2a9-a795c11d8095",
+      "id": "b475769c-1299-4853-b071-0be25790fc9a",
       "name": "Estruturar Payload"
     },
     {
@@ -1567,24 +1210,11 @@
       "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
       "typeVersion": 1.3,
       "position": [
-        1888,
-        720
+        4080,
+        384
       ],
-      "id": "5297e888-69af-46e5-aa65-cb4e98b4b087",
+      "id": "869e4d95-1224-48e6-b95a-2ba3e469a634",
       "name": "Structured Output Parser"
-    },
-    {
-      "parameters": {
-        "jsCode": "// 1. Recupera o estado completo consolidado antes da consulta ao banco\nconst base = $('Consolidar Dados').first().json;\n\n// 2. Captura o resultado retornado pelo nó \"Buscar Morador1\"\nconst resultadosBanco = $input\n  .all()\n  .map((item) => item.json)\n  .filter((row) => row && row.apartamento && row.nome);\n\nconst moradorDb = resultadosBanco.length === 1 ? resultadosBanco[0] : null;\nconst multiplosMoradores = resultadosBanco.length > 1;\n\n// Helpers para geração de ID, Protocolo e Data atual (ISO)\nconst gerarUUID = () => {\n  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {\n    const r = (Math.random() * 16) | 0;\n    const v = c === 'x' ? r : (r & 0x3) | 0x8;\n    return v.toString(16);\n  });\n};\n\nconst agora = new Date();\nconst dataColetaISO = agora.toISOString();\nconst gerarProtocolo = () => {\n  const pad = (n) => String(n).padStart(2, '0');\n  const dataStr = `${agora.getFullYear()}${pad(agora.getMonth() + 1)}${pad(agora.getDate())}`;\n  const rand = Math.floor(1000 + Math.random() * 9000);\n  return `ENC-${dataStr}-${rand}`;\n};\n\n// 3. Monta o objeto \"morador\"\nconst morador = moradorDb\n  ? {\n      nome: moradorDb.nome ?? null,\n      whatsapp: moradorDb.whatsapp ?? null,\n      endereco: moradorDb.endereco ?? null,\n      apartamento: moradorDb.apartamento ?? null,\n      andar: moradorDb.andar ?? null,\n      bloco: moradorDb.bloco ?? null,\n      complemento: moradorDb.complemento ?? null,\n      ativo: moradorDb.ativo ?? true\n    }\n  : {\n      nome: null,\n      whatsapp: null,\n      endereco: null,\n      apartamento: null,\n      andar: null,\n      bloco: null,\n      complemento: null,\n      ativo: null\n    };\n\n// 4. Monta o objeto \"encomenda\" com todos os campos preenchidos (exceto data_retirada e codigo_retirada)\nconst { morador_id: _ignorarIdEnc, ...encomendaLimpa } = base.encomenda || {};\n\nconst encomenda = {\n  ...encomendaLimpa,\n  id: encomendaLimpa.id ?? gerarUUID(),\n  protocolo: encomendaLimpa.protocolo ?? gerarProtocolo(),\n  codigo_retirada: null,\n  status: encomendaLimpa.status ?? (moradorDb ? 'aguardando_retirada' : 'pendente_identificacao'),\n  destinatario_nome: encomendaLimpa.destinatario_nome ?? morador.nome ?? null,\n  destinatario_apartamento: encomendaLimpa.destinatario_apartamento ?? morador.apartamento ?? null,\n  destinatario_bloco: encomendaLimpa.destinatario_bloco ?? morador.bloco ?? null,\n  destinatario_andar: encomendaLimpa.destinatario_andar ?? morador.andar ?? null,\n  destinatario_endereco: encomendaLimpa.destinatario_endereco ?? morador.endereco ?? null,\n  dados_remetente: encomendaLimpa.dados_remetente ?? 'Não informado',\n  media_url: encomendaLimpa.media_url ?? base.contexto?.media_url ?? null,\n  imagem_legivel: encomendaLimpa.imagem_legivel ?? base.contexto?.imagem_legivel ?? false,\n  data_retirada: null,\n  data_coleta: dataColetaISO,\n  morador_bloco: morador.bloco,\n  morador_andar: morador.andar,\n  morador_apartamento: morador.apartamento\n};\n\n// 5. Monta o objeto \"chamado\" preservando os campos originais\nconst { morador_id: _ignorarIdCham, ...chamadoLimpo } = base.chamado || {};\nconst chamado = {\n  ...chamadoLimpo,\n  morador_bloco: base.chamado?.data_abertura == null ? null : morador.bloco,\n  morador_andar: base.chamado?.data_abertura == null ? null : morador.andar,\n  morador_apartamento: base.chamado?.data_abertura == null ? null : morador.apartamento\n};\n\n// 6. Entrega o JSON completo na saída\nreturn [\n  {\n    json: {\n      contexto: {\n        ...base.contexto,\n        morador_encontrado: Boolean(moradorDb),\n        multiplos_moradores: multiplosMoradores\n      },\n      morador,\n      encomenda,\n      chamado\n    }\n  }\n];"
-      },
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [
-        2624,
-        528
-      ],
-      "id": "ac8ec048-6391-4453-be26-ce1ed4860acd",
-      "name": "Code in JavaScript"
     },
     {
       "parameters": {
@@ -1597,18 +1227,8 @@
           },
           "conditions": [
             {
-              "id": "d915ce4a-9f95-4b81-aaec-df30d3253f51",
-              "leftValue": "={{ $json.contexto.morador_encontrado }}",
-              "rightValue": "=",
-              "operator": {
-                "type": "boolean",
-                "operation": "true",
-                "singleValue": true
-              }
-            },
-            {
               "id": "b85a959b-05eb-4b3f-ae2b-e3d96a1338c5",
-              "leftValue": "={{ $json.morador.ativo }}",
+              "leftValue": "={{ $json.ativo }}",
               "rightValue": false,
               "operator": {
                 "type": "boolean",
@@ -1625,10 +1245,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.4,
       "position": [
-        2912,
-        528
+        5232,
+        -16
       ],
-      "id": "5997b377-e9d3-4a61-aa78-1fab7d323866",
+      "id": "2c5e9eca-92cb-4126-8e67-e2f0aeed466f",
       "name": "MORADOR ?"
     },
     {
@@ -1643,7 +1263,7 @@
           "conditions": [
             {
               "id": "6ced8245-ab40-4307-b89c-0fcfaae84957",
-              "leftValue": "={{ $json.contexto.tem_imagem }}",
+              "leftValue": "={{ $('Normalizar Webhook').item.json.temImagem }}",
               "rightValue": false,
               "operator": {
                 "type": "boolean",
@@ -1659,10 +1279,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.4,
       "position": [
-        1024,
-        560
+        3376,
+        224
       ],
-      "id": "b2fa340e-c611-42d0-bca1-eccaeca0e138",
+      "id": "667e76d8-b6be-405a-bea3-4a7f8efe0ef9",
       "name": "ENCOMENDA ?"
     },
     {
@@ -1675,14 +1295,14 @@
       "type": "@n8n/n8n-nodes-langchain.memoryRedisChat",
       "typeVersion": 1.6,
       "position": [
-        1760,
-        1232
+        3968,
+        752
       ],
-      "id": "85211106-144e-4d96-b191-1b08208f7242",
+      "id": "816cb75f-2a45-45db-bf65-fd3a803b19b1",
       "name": "Memoria Triagem",
       "credentials": {
         "redis": {
-          "id": "d4KKBy4xJOSzjGUd",
+          "id": "BIom8Zyibt1kEwVM",
           "name": "Redis account"
         }
       }
@@ -1690,34 +1310,34 @@
     {
       "parameters": {
         "promptType": "define",
-        "text": "=Morador identificado: {{ $('Estruturar Payload').first().json.morador?.nome || $('Filtra Morador').first().json.nome || 'Morador' }} | Bloco: {{ $('Estruturar Payload').first().json.morador?.bloco || $('Filtra Morador').first().json.bloco || 'N/A' }} | Apartamento: {{ $('Estruturar Payload').first().json.morador?.apartamento || $('Filtra Morador').first().json.apartamento || 'N/A' }}\nChamado em andamento: {{ $('Estruturar Payload').first().json.chamado?.relato_morador || 'Nenhum' }}\nEncomenda pendente: {{ JSON.stringify($('Estruturar Payload').first().json.encomenda || {}) }}\nMensagem atual do morador: \"{{ $('Normalizar Webhook').first().json.mensagem || $('Normalizar Webhook').first().json.texto || $('Normalizar Webhook').first().json.text || $('Normalizar Webhook').first().json.body || $('Normalizar Webhook').first().json.message || $('Normalizar Webhook').first().json.conteudo || $('Normalizar Webhook').first().json.chamado_relato || '' }}\"\nDados brutos recebidos: {{ JSON.stringify($('Normalizar Webhook').first().json) }}",
+        "text": "=Morador identificado: {{ $('Estruturar Payload').first().json.morador?.nome || $('Filtra Morador').first().json.nome || 'Morador' }} | Bloco: {{ $('Estruturar Payload').first().json.morador?.bloco || $('Filtra Morador').first().json.bloco || 'N/A' }} | Apartamento: {{ $('Estruturar Payload').first().json.morador?.apartamento || $('Filtra Morador').first().json.apartamento || 'N/A' }}\n\nChamado em andamento: {{ $('Estruturar Payload').first().json.chamado?.relato_morador || 'Nenhum' }}\nEncomenda pendente: {{ JSON.stringify($('Estruturar Payload').first().json.encomenda || {}) }}\n\nMensagem atual do morador: \"{{ $('Normalizar Webhook').first().json.chamado_relato || $('Estruturar Payload').first().json.mensagem || '' }}\"\n\nDados brutos recebidos: {{ JSON.stringify($('Normalizar Webhook').first().json) }}",
         "hasOutputParser": true,
         "options": {
-          "systemMessage": "Você é o assistente de portaria inteligente de um condomínio. Sua função é classificar a intenção da mensagem do morador e formular uma resposta inicial apenas quando necessário.\n\nATENÇÃO PRIORITÁRIA:\n- Leia o texto enviado pelo morador tanto em \"Mensagem atual do morador\" quanto dentro de \"Dados brutos recebidos\" (inclusive no campo \"chamado_relato\").\n- REGRA MÁXIMA DE ENCOMENDA (\"encomenda_resposta\"): Se o morador responder com palavras-chave de confirmação de leitura ou retirada de encomenda — como \"ok\", \"li\", \"ciente\", \"recebi\", \"retirei\", \"peguei\", \"já peguei\", \"obrigado pela encomenda\", ou mencionar encomenda/entrega/código de retirada — a intenção OBRIGATÓRIA é \"encomenda_resposta\" (NUNCA classifique \"ok\", \"li\", \"recebi\" ou \"retirei\" como \"atendimento_condominio\").\n- Se o morador escrever qualquer variação de \"chamado\", \"abrir chamado\", \"reclamação\", \"ocorrência\", \"problema\", \"vazamento\", \"quebrado\" ou \"manutenção\", a rota OBRIGATÓRIA é \"chamado_novo\" (NUNCA use \"atendimento_condominio\" nesses casos).\n- Use \"atendimento_condominio\" APENAS para saudações isoladas (\"oi\", \"olá\", \"bom dia\", \"boa tarde\", \"boa noite\") ou dúvidas gerais da portaria sem menção a encomendas ou problemas.\n\nREGRAS DE ATENDIMENTO E NÃO-REDUNDÂNCIA:\n1. DADOS JÁ CONHECIDOS: Você já recebe o Nome, Bloco e Apartamento do morador acima. NUNCA peça bloco, apartamento, nome ou telefone ao morador.\n2. SEM SAUDAÇÕES REPETITIVAS: Não repita \"Olá, [Nome]!\" se já houver um chamado em andamento ou conversa ativa. Seja direto, educado e objetivo, como um porteiro eficiente.\n3. ROTA \"encomenda_resposta\": Use sempre que o morador responder sobre encomendas ou enviar confirmações como \"OK\", \"LI\", \"CIENTE\", \"RECEBI\" ou \"RETIREI\".\n4. ROTA \"chamado_novo\":\n   - Se o morador disser apenas \"quero abrir um chamado\" / \"abrir chamado\" / \"preciso abrir um chamado\" (sem descrever o problema), classifique como \"chamado_novo\" e escreva em \"resposta_morador\": \"Claro! Por favor, descreva qual é o problema para que eu possa registrar o seu chamado na portaria.\"\n   - Se o morador JÁ descreveu o problema (ex.: \"vazamento na torneira\", \"luz queimada\", \"barulho no corredor\") ou está respondendo ao pedido de descrição anterior, classifique imediatamente como \"chamado_novo\" e deixe \"resposta_morador\" com uma confirmação breve (ex.: \"Certo, estou registrando seu chamado...\"), SEM fazer perguntas extras sobre horário, autorização ou área privativa.\n5. ROTA \"chamado_atualizacao\": Use apenas se o morador pedir explicitamente status, cancelamento, reabertura ou confirmação de um protocolo de chamado existente.\n6. ROTA \"atendimento_condominio\": Use apenas para dúvidas gerais da portaria, regras do condomínio ou saudações simples sem intenção de abrir chamado ou confirmar encomenda (ex.: \"Olá! Sou o assistente da portaria do condomínio. Como posso ajudar?\").\n\nResponda estritamente no formato estruturado configurado no seu Output Parser."
+          "systemMessage": "Você é o assistente de portaria inteligente de um condomínio. Sua função é classificar a intenção da mensagem do morador e formular uma resposta inicial apenas quando necessário.\n\nATENÇÃO PRIORITÁRIA:\n- Leia o texto enviado pelo morador tanto em \"Mensagem atual do morador\" quanto dentro de \"Dados brutos recebidos\" (inclusive no campo \"chamado_relato\").\n\n- REGRA DE CONSULTA DE ENCOMENDA (\"consultar_encomendas\"):\n  Se o morador perguntar ou quiser verificar se há encomendas/entregas/pacotes aguardando retirada na portaria — como \"tem encomenda pra mim?\", \"chegou algo?\", \"minhas encomendas\", \"consultar encomenda\", \"tem pacote na portaria?\" — a intenção OBRIGATÓRIA é \"consultar_encomendas\".\n\n- REGRA DE CONFIRMAÇÃO DE ENCOMENDA (\"encomenda_resposta\"):\n  Se o morador responder com palavras-chave de confirmação de leitura ou retirada de encomenda — como \"ok\", \"li\", \"ciente\", \"recebi\", \"retirei\", \"peguei\", \"já peguei\", \"obrigado pela encomenda\", ou informar um código de retirada para dar baixa — a intenção OBRIGATÓRIA é \"encomenda_resposta\" (NUNCA classifique \"ok\", \"li\", \"recebi\" ou \"retirei\" como \"atendimento_condominio\").\n\n- Se o morador escrever qualquer variação de \"chamado\", \"abrir chamado\", \"reclamação\", \"ocorrência\", \"problema\", \"vazamento\", \"quebrado\" ou \"manutenção\", a rota OBRIGATÓRIA é \"chamado_novo\" (NUNCA use \"atendimento_condominio\" nesses casos).\n\n- Use \"atendimento_condominio\" APENAS para saudações isoladas (\"oi\", \"olá\", \"bom dia\", \"boa tarde\", \"boa noite\") ou dúvidas gerais da portaria sem menção a encomendas ou problemas.\n\nREGRAS DE ATENDIMENTO E NÃO-REDUNDÂNCIA:\n1. DADOS JÁ CONHECIDOS: Você já recebe o Nome, Bloco e Apartamento do morador acima. NUNCA peça bloco, apartamento, nome ou telefone ao morador.\n2. SEM SAUDAÇÕES REPETITIVAS: Não repita \"Olá, [Nome]!\" se já houver um chamado em andamento ou conversa ativa. Seja direto, educado e objetivo, como um porteiro eficiente.\n3. ROTA \"consultar_encomendas\": Use sempre que o morador pedir para consultar, listar ou saber se chegou encomenda/entrega para ele. Deixe \"resposta_morador\" vazia ou breve (ex.: \"Vou verificar suas encomendas na portaria...\"), pois o fluxo buscará no banco de dados.\n4. ROTA \"encomenda_resposta\": Use sempre que o morador confirmar recebimento/retirada de encomendas com palavras como \"OK\", \"LI\", \"CIENTE\", \"RECEBI\" ou \"RETIREI\".\n5. ROTA \"chamado_novo\":\n   - Se o morador disser apenas \"quero abrir um chamado\" / \"abrir chamado\" / \"preciso abrir um chamado\" (sem descrever o problema), classifique como \"chamado_novo\" e escreva em \"resposta_morador\": \"Claro! Por favor, descreva qual é o problema para que eu possa registrar o seu chamado na portaria.\"\n   - Se o morador JÁ descreveu o problema (ex.: \"vazamento na torneira\", \"luz queimada\", \"barulho no corredor\") ou está respondendo ao pedido de descrição anterior, classifique imediatamente como \"chamado_novo\" e deixe \"resposta_morador\" com uma confirmação breve (ex.: \"Certo, estou registrando seu chamado...\"), SEM fazer perguntas extras sobre horário, autorização ou área privativa.\n6. ROTA \"chamado_atualizacao\": Use apenas se o morador pedir explicitamente status, cancelamento, reabertura ou confirmação de um protocolo de chamado existente.\n7. ROTA \"atendimento_condominio\": Use apenas para dúvidas gerais da portaria, regras do condomínio ou saudações simples sem intenção de abrir chamado ou tratar de encomenda (ex.: \"Olá! Sou o assistente da portaria do condomínio. Como posso ajudar?\").\n\nResponda estritamente no formato estruturado configurado no seu Output Parser."
         }
       },
       "type": "@n8n/n8n-nodes-langchain.agent",
       "typeVersion": 3.1,
       "position": [
-        1712,
-        1024
+        3920,
+        544
       ],
-      "id": "c4297438-5392-40ee-90d1-802059da125e",
+      "id": "bc7f648b-b1e5-4f62-8446-c7282bd75107",
       "name": "Agente Triagem",
       "retryOnFail": true
     },
     {
       "parameters": {
         "schemaType": "manual",
-        "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"intencao\": {\n      \"type\": \"string\",\n      \"enum\": [\n        \"encomenda_resposta\",\n        \"chamado_novo\",\n        \"chamado_atualizacao\",\n        \"atendimento_condominio\"\n      ],\n      \"description\": \"Classificação obrigatória da intenção do morador.\"\n    },\n    \"acao_encomenda\": {\n      \"type\": \"string\",\n      \"enum\": [\n        \"confirmar_leitura\",\n        \"confirmar_retirada\",\n        \"consultar_encomenda\",\n        \"nenhuma\"\n      ],\n      \"description\": \"Sub-ação quando a intenção for encomenda_resposta (ex: confirmar_leitura para OK/LI/CIENTE, confirmar_retirada para RECEBI/RETIREI).\"\n    },\n    \"codigo_retirada\": {\n      \"type\": \"string\",\n      \"description\": \"Código de retirada informado pelo morador, se houver.\"\n    },\n    \"resposta_morador\": {\n      \"type\": \"string\",\n      \"description\": \"Resposta direta e objetiva para o morador, quando aplicável.\"\n    },\n    \"confianca\": {\n      \"type\": \"number\",\n      \"description\": \"Nível de confiança da classificação entre 0 e 1.\"\n    }\n  },\n  \"required\": [\n    \"intencao\",\n    \"acao_encomenda\",\n    \"resposta_morador\",\n    \"confianca\"\n  ]\n}"
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"intencao\": {\n      \"type\": \"string\",\n      \"enum\": [\n        \"encomenda_resposta\",\n        \"consultar_encomendas\",\n        \"chamado_novo\",\n        \"chamado_atualizacao\",\n        \"atendimento_condominio\"\n      ],\n      \"description\": \"Classificação obrigatória da intenção do morador.\"\n    },\n    \"acao_encomenda\": {\n      \"type\": \"string\",\n      \"enum\": [\n        \"confirmar_leitura\",\n        \"confirmar_retirada\",\n        \"consultar_encomenda\",\n        \"nenhuma\"\n      ],\n      \"description\": \"Sub-ação quando a intenção for encomenda_resposta (ex: confirmar_leitura para OK/LI/CIENTE, confirmar_retirada para RECEBI/RETIREI).\"\n    },\n    \"codigo_retirada\": {\n      \"type\": \"string\",\n      \"description\": \"Código de retirada informado pelo morador, se houver.\"\n    },\n    \"resposta_morador\": {\n      \"type\": \"string\",\n      \"description\": \"Resposta direta e objetiva para o morador, quando aplicável.\"\n    },\n    \"confianca\": {\n      \"type\": \"number\",\n      \"description\": \"Nível de confiança da classificação entre 0 e 1.\"\n    }\n  },\n  \"required\": [\n    \"intencao\",\n    \"acao_encomenda\",\n    \"resposta_morador\",\n    \"confianca\"\n  ]\n}"
       },
       "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
       "typeVersion": 1.3,
       "position": [
-        1920,
-        1216
+        4128,
+        736
       ],
-      "id": "3b3ee03e-9545-4795-8d9e-176389e3d595",
+      "id": "61cdce09-6039-4494-bee9-8be1da645938",
       "name": "Triagem Output Parser"
     },
     {
@@ -1732,7 +1352,7 @@
           "conditions": [
             {
               "id": "cd7a9683-cc45-4015-99f5-a3e9715e79d0",
-              "leftValue": "={{ $json.ativo }}",
+              "leftValue": "={{ $('Filtra Morador').item.json.ativo }}",
               "rightValue": false,
               "operator": {
                 "type": "boolean",
@@ -1748,10 +1368,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.4,
       "position": [
-        1440,
-        1040
+        3616,
+        560
       ],
-      "id": "efdaf906-e66a-47ba-9d40-6d88d1a96eb5",
+      "id": "df4833ab-8075-4a68-9219-5b9ce4e62b5f",
       "name": "E MORADOR?"
     },
     {
@@ -1759,21 +1379,21 @@
         "operation": "executeQuery",
         "query": "SELECT *\nFROM moradores\nWHERE whatsapp = $1\n  AND ativo = true\nLIMIT 1;",
         "options": {
-          "queryReplacement": "={{ $json.contexto.remetente_whatsapp }}"
+          "queryReplacement": "={{ $('Estruturar Payload').item.json.contexto.remetente_whatsapp }}"
         }
       },
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.8,
       "position": [
-        1216,
-        1040
+        3392,
+        560
       ],
-      "id": "e85c7df6-12ee-4531-b814-d3bade260712",
+      "id": "3f75a6b6-16a5-4b79-98af-168c5e26d3e8",
       "name": "Filtra Morador",
       "alwaysOutputData": true,
       "credentials": {
         "postgres": {
-          "id": "RShdjD2hVLmjIyBj",
+          "id": "2pbpcOFmbeTCpERU",
           "name": "Postgres account"
         }
       }
@@ -1785,10 +1405,10 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        3264,
-        464
+        5536,
+        -32
       ],
-      "id": "35697113-2f80-49c9-8260-9de2acf0c9cc",
+      "id": "166186e6-645f-4a8b-82af-18a7f2f35d3f",
       "name": "Interpretar IA"
     },
     {
@@ -1803,11 +1423,12 @@
           "conditions": [
             {
               "id": "if-valido",
-              "leftValue": "={{ String($json.validacao_ok) }}",
+              "leftValue": "={{ $('Extrair Dados IA').item.json.output.imagem_legivel }}",
               "rightValue": "true",
               "operator": {
-                "type": "string",
-                "operation": "equals"
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
               }
             }
           ],
@@ -1818,24 +1439,24 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        3504,
-        464
+        4944,
+        192
       ],
-      "id": "f6311c21-ea35-4cec-8cc8-8251faee8418",
+      "id": "40219f5a-f5f7-4698-976e-9b72e636f301",
       "name": "Validacao OK?"
     },
     {
       "parameters": {
         "mode": "runOnceForEachItem",
-        "jsCode": "// Lê os dados que já chegam estruturados da entrada ($json)\nconst input = $input.item.json || {};\nconst contexto = input.contexto || {};\nconst morador = input.morador || {};\nconst encomenda = input.encomenda || {};\n\n// Gera ou reaproveita o código único e o código de retirada\nconst codigo = input.codigo || encomenda.codigo || `ENC-${Math.floor(100000 + Math.random() * 900000)}`;\nconst codigoRetirada = input.codigo_retirada || encomenda.codigo_retirada || String(Math.floor(1000 + Math.random() * 9000));\n\n// Normaliza o WhatsApp do morador\nlet moradorWhatsapp = morador.whatsapp || input.morador_whatsapp || null;\nif (moradorWhatsapp) {\n  const apenasNumeros = String(moradorWhatsapp).replace(/\\D/g, '');\n  if (apenasNumeros.length >= 10) {\n    moradorWhatsapp = apenasNumeros.startsWith('55') ? apenasNumeros : `55${apenasNumeros}`;\n  }\n}\n\nconst moradorEncontrado = Boolean(\n  contexto.morador_encontrado ?? (morador.bloco && morador.apartamento && moradorWhatsapp)\n);\n\nreturn {\n  json: {\n    ...input,\n    session: contexto.session || 'default',\n    chat_id: contexto.chat_id || '',\n    codigo,\n    codigo_retirada: codigoRetirada,\n    morador_encontrado: moradorEncontrado,\n    morador_cadastrado: moradorEncontrado,\n    morador_nome: morador.nome || encomenda.destinatario_nome || '',\n    morador_whatsapp: moradorWhatsapp,\n    morador_bloco: morador.bloco || encomenda.destinatario_bloco || '',\n    morador_andar: morador.andar || encomenda.destinatario_andar || '',\n    morador_apartamento: morador.apartamento || encomenda.destinatario_apartamento || '',\n    morador_endereco: morador.endereco || encomenda.destinatario_endereco || '',\n    destinatario_nome: encomenda.destinatario_nome || morador.nome || '',\n    destinatario_bloco: encomenda.destinatario_bloco || morador.bloco || '',\n    destinatario_andar: encomenda.destinatario_andar || morador.andar || '',\n    destinatario_apartamento: encomenda.destinatario_apartamento || morador.apartamento || '',\n    destinatario_endereco: encomenda.destinatario_endereco || morador.endereco || '',\n    dados_remetente: encomenda.dados_remetente || encomenda.remetente || '',\n    media_url: contexto.media_url || encomenda.media_url || '',\n    imagem_legivel: Boolean(contexto.imagem_legivel ?? input.validacao_ok ?? true)\n  }\n};"
+        "jsCode": "const input = $input.item.json || {};\nconst contexto = input.contexto || {};\nconst morador = input.morador || input || {};\nconst encomenda = input.encomenda || {};\n\n// Gera ou reaproveita o código único e o código de retirada\nconst codigo = input.codigo || encomenda.codigo || `ENC-${Math.floor(100000 + Math.random() * 900000)}`;\nconst codigoRetirada = input.codigo_retirada || encomenda.codigo_retirada || String(Math.floor(1000 + Math.random() * 9000));\n\n// Normaliza o WhatsApp do morador (lendo da raiz ou de morador)\nlet moradorWhatsapp = morador.whatsapp || morador.telefone || input.whatsapp || input.morador_whatsapp || null;\nif (moradorWhatsapp) {\n  const apenasNumeros = String(moradorWhatsapp).replace(/\\D/g, '');\n  if (apenasNumeros.length >= 10) {\n    moradorWhatsapp = apenasNumeros.startsWith('55') ? apenasNumeros : `55${apenasNumeros}`;\n  } else {\n    moradorWhatsapp = null;\n  }\n}\n\nconst moradorNome = morador.nome || input.nome || input.morador_nome || '';\nconst moradorId = morador.id || input.morador_id || null;\nconst unidade = morador.unidade || input.unidade || contexto.unidade || '';\nconst bloco = morador.bloco || input.bloco || contexto.bloco || '';\n\n// Dados da encomenda / transportadora\nconst transportadora = encomenda.transportadora || input.transportadora || contexto.transportadora || 'Não informada';\nconst descricao = encomenda.descricao || input.descricao || contexto.descricao || 'Encomenda';\nconst observacoes = encomenda.observacoes || input.observacoes || contexto.observacoes || '';\nconst fotoUrl = encomenda.foto_url || input.foto_url || contexto.foto_url || null;\n\n// Dados de quem registrou (porteiro / remetente da mensagem)\nconst registradoPor = input.registrado_por || contexto.registrado_por || input.sender_name || 'Portaria';\nconst whatsappPorteiro = input.whatsapp_porteiro || contexto.whatsapp_porteiro || input.remoteJid || null;\n\n// Monta a mensagem padrão de notificação para o morador\nconst primeiroNome = moradorNome ? moradorNome.trim().split(' ')[0] : 'Morador(a)';\nconst localEntrega = [bloco ? `Bloco ${bloco}` : '', unidade ? `Apto ${unidade}` : ''].filter(Boolean).join(' - ');\n\nconst mensagemMorador = [\n  `Olá, *${primeiroNome}*! 📦`,\n  `Chegou uma encomenda para você${localEntrega ? ` (${localEntrega})` : ''}.`,\n  ``,\n  `*Código:* ${codigo}`,\n  `*Transportadora:* ${transportadora}`,\n  `*Código de retirada:* *${codigoRetirada}*`,\n  ``,\n  `Apresente o código de retirada na portaria para buscar seu pacote.`\n].join('\\n');\n\nreturn {\n  ...input,\n  codigo,\n  codigo_retirada: codigoRetirada,\n  morador_encontrado: Boolean(moradorWhatsapp),\n  morador_id: moradorId,\n  morador_nome: moradorNome,\n  morador_whatsapp: moradorWhatsapp,\n  unidade,\n  bloco,\n  transportadora,\n  descricao,\n  observacoes,\n  foto_url: fotoUrl,\n  registrado_por: registradoPor,\n  whatsapp_porteiro: whatsappPorteiro,\n  mensagem_morador: mensagemMorador,\n  status: 'aguardando_retirada',\n  data_recebimento: new Date().toISOString()\n};"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        3968,
-        384
+        5776,
+        -32
       ],
-      "id": "ed3e12c3-63ef-4a37-a343-66f7e13c2805",
+      "id": "14baa6c5-947c-4a7e-82bb-9f4cc8fc6edb",
       "name": "Preparar Encomenda"
     },
     {
@@ -1843,21 +1464,21 @@
         "operation": "executeQuery",
         "query": "INSERT INTO public.encomendas (\n    protocolo,\n    morador_bloco,\n    morador_andar,\n    morador_apartamento,\n    codigo_retirada,\n    status,\n    destinatario_nome,\n    destinatario_bloco,\n    destinatario_andar,\n    destinatario_apartamento,\n    destinatario_endereco,\n    dados_remetente,\n    media_url,\n    imagem_legivel\n)\nVALUES (\n    gen_random_uuid(),\n    NULLIF(trim($1), ''),\n    NULLIF(trim($2), ''),\n    NULLIF(trim($3), ''),\n    $4,\n    'AGUARDANDO_RETIRADA',\n    NULLIF(trim($5), ''),\n    NULLIF(trim($6), ''),\n    NULLIF(trim($7), ''),\n    NULLIF(trim($8), ''),\n    NULLIF(trim($9), ''),\n    NULLIF(trim($10), ''),\n    NULLIF(trim($11), ''),\n    COALESCE($12::boolean, TRUE)\n)\nRETURNING\n    *,\n    protocolo AS codigo,\n    CONCAT('Bloco ', morador_bloco, ' - Apto ', morador_apartamento) AS unidade;",
         "options": {
-          "queryReplacement": "={{ [\n  $json.morador_bloco || $json.morador?.bloco || '',\n  $json.morador_andar || $json.morador?.andar || '',\n  $json.morador_apartamento || $json.morador?.apartamento || '',\n  $json.codigo_retirada || '',\n  $json.destinatario_nome || $json.morador_nome || '',\n  $json.destinatario_bloco || $json.morador_bloco || '',\n  $json.destinatario_andar || $json.morador_andar || '',\n  $json.destinatario_apartamento || $json.morador_apartamento || '',\n  $json.destinatario_endereco || $json.morador_endereco || '',\n  $json.dados_remetente || '',\n  $json.media_url || $json.contexto?.media_url || '',\n  $json.imagem_legivel ?? true\n] }}"
+          "queryReplacement": "={{ [\n  $json.bloco || $json.morador_bloco || '',\n  $json.andar || $json.morador_andar || '',\n  $json.apartamento || $json.morador_apartamento || '',\n  $json.codigo_retirada || '',\n  $json.morador_nome || $json.nome || '',\n  $json.bloco || $json.destinatario_bloco || '',\n  $json.andar || $json.destinatario_andar || '',\n  $json.apartamento || $json.destinatario_apartamento || '',\n  $json.endereco || $json.destinatario_endereco || '',\n  $json.dados_remetente || $json.transportadora || '',\n  $json.foto_url || $json.media_url || '',\n  $json.imagem_legivel ?? true\n] }}"
         }
       },
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        4256,
-        384
+        6064,
+        -32
       ],
-      "id": "ce0d7367-b4c5-4d37-b923-7e6e4a35e422",
+      "id": "91ae3545-5185-4b3c-826a-4183e177caf2",
       "name": "Criar Encomenda",
       "alwaysOutputData": true,
       "credentials": {
         "postgres": {
-          "id": "RShdjD2hVLmjIyBj",
+          "id": "2pbpcOFmbeTCpERU",
           "name": "Postgres account"
         }
       }
@@ -1867,22 +1488,22 @@
         "resource": "Chatting",
         "operation": "Send Text",
         "session": "={{ $('Preparar Encomenda').first().json.session || $('Normalizar Webhook').first().json.session || 'default' }}",
-        "chatId": "={{ `${String($('Preparar Encomenda').first().json.morador_whatsapp || '').replace(/\\D/g, '')}@c.us` }}",
-        "text": "={{ `Olá, ${$('Criar Encomenda').first().json.morador_nome}! 📦\\n\\nChegou uma encomenda (${$('Criar Encomenda').first().json.transportadora}) para a unidade *${$('Criar Encomenda').first().json.unidade}*.\\nCódigo: *${$('Criar Encomenda').first().json.codigo}*\\n\\n• Responda *OK* ou *LI* para confirmar a leitura deste aviso.\\n• Responda *RECEBI* ou *RETIREI* quando retirar na portaria.` }}",
+        "chatId": "={{ $('Preparar Encomenda').item.json.whatsapp }}@c.us",
+        "text": "={{ `Olá, ${$('Criar Encomenda').first().json.destinatario_nome}! 📦\\n\\nChegou uma encomenda (${$('Criar Encomenda').first().json.dados_remetente || 'Não informado'}) para a unidade *${$('Criar Encomenda').first().json.unidade}*.\\nCódigo: *${$('Criar Encomenda').first().json.codigo}*\\n\\n• Responda *OK* ou *LI* para confirmar a leitura deste aviso.\\n• Responda *RECEBI* ou *RETIREI* quando retirar na portaria.` }}",
         "requestOptions": {}
       },
       "type": "n8n-nodes-waha.WAHA",
       "typeVersion": 202411,
       "position": [
-        4464,
-        384
+        6320,
+        -32
       ],
-      "id": "25dc5136-5aa8-434c-adca-4792a06f8add",
+      "id": "749fd946-d371-4d0d-be36-ef4d79a9ba3b",
       "name": "Avisar Morador",
       "alwaysOutputData": true,
       "credentials": {
         "wahaApi": {
-          "id": "PQRcGzgOgnmLCusF",
+          "id": "VzDH2gAvHl2zEJnL",
           "name": "WAHA account"
         }
       },
@@ -1899,14 +1520,14 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        4816,
-        368
+        6672,
+        -48
       ],
-      "id": "e626a58f-dfc9-4857-bded-ba88995c5f5c",
+      "id": "4f25f111-b610-4607-abb3-1855f6233461",
       "name": "Registrar Aviso",
       "credentials": {
         "postgres": {
-          "id": "RShdjD2hVLmjIyBj",
+          "id": "2pbpcOFmbeTCpERU",
           "name": "Postgres account"
         }
       }
@@ -1922,14 +1543,14 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        4832,
-        528
+        6688,
+        112
       ],
-      "id": "86025d6d-d335-4e89-b38d-b093bb026101",
+      "id": "700aedd2-e5ae-4a7a-aae6-28c3990b0deb",
       "name": "Registrar Falha Envio",
       "credentials": {
         "postgres": {
-          "id": "RShdjD2hVLmjIyBj",
+          "id": "2pbpcOFmbeTCpERU",
           "name": "Postgres account"
         }
       }
@@ -1939,21 +1560,21 @@
         "resource": "Chatting",
         "operation": "Send Text",
         "session": "={{ $('Normalizar Webhook').first().json.session }}",
-        "chatId": "={{ $('Normalizar Webhook').first().json.chat_id }}",
+        "chatId": "= {{ $('Buscar Morador1').item.json.whatsapp }}@c.us",
         "text": "={{ $('Validacao OK?').isExecuted && $('Validacao OK?').first().json.resumo\n  ? `⚠️ *Não foi possível registrar a encomenda.*\\n\\n*Motivo:* ${$('Validacao OK?').first().json.resumo}\\n\\nPor favor, envie uma nova foto bem focada e iluminada onde apareçam claramente o *nome do destinatário*, *bloco* e *apartamento*.`\n  : '⚠️ *Não foi possível baixar ou validar a foto enviada.*\\n\\nPor favor, envie novamente uma foto nítida da etiqueta onde apareçam o *nome*, *bloco* e *apartamento* do morador.' }}",
         "requestOptions": {}
       },
       "type": "n8n-nodes-waha.WAHA",
       "typeVersion": 202411,
       "position": [
-        4144,
-        544
+        5360,
+        288
       ],
-      "id": "89f88f73-d401-45f3-ad3f-fe0bea9a651b",
+      "id": "e7916de4-3604-47c2-827b-6f0854bac97b",
       "name": "Avisar Portaria Foto Invalida",
       "credentials": {
         "wahaApi": {
-          "id": "PQRcGzgOgnmLCusF",
+          "id": "VzDH2gAvHl2zEJnL",
           "name": "WAHA account"
         }
       }
@@ -1969,14 +1590,14 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        3920,
-        544
+        5168,
+        288
       ],
-      "id": "799bc098-78e2-4b15-87c1-ff94a9ba57ef",
+      "id": "95ea2bdb-532e-46c5-b36f-f758d2360a33",
       "name": "Metrica Validacao Reprovada",
       "credentials": {
         "postgres": {
-          "id": "RShdjD2hVLmjIyBj",
+          "id": "2pbpcOFmbeTCpERU",
           "name": "Postgres account"
         }
       }
@@ -1986,24 +1607,26 @@
         "resource": "Chatting",
         "operation": "Send Text",
         "session": "={{ $('Normalizar Webhook').item.json.session }}",
-        "chatId": "={{ $('Normalizar Webhook').item.json.chat_id }}",
+        "chatId": "={{ $('Normalizar Webhook').item.json.chamado_responsavel_whatsapp }}@c.us",
         "text": "={{ $('Agente Triagem').item.json.output.resposta_morador }}",
+        "linkPreview": "={{ true }}",
         "requestOptions": {}
       },
       "type": "n8n-nodes-waha.WAHA",
       "typeVersion": 202411,
       "position": [
-        2176,
-        1536
+        4608,
+        400
       ],
-      "id": "7c4e8849-cc8a-4824-aa7f-05e3160ea44d",
+      "id": "54c44071-b27a-460e-af88-0b538c7afa5d",
       "name": "Resposta Morador",
       "credentials": {
         "wahaApi": {
-          "id": "PQRcGzgOgnmLCusF",
+          "id": "VzDH2gAvHl2zEJnL",
           "name": "WAHA account"
         }
-      }
+      },
+      "onError": "continueRegularOutput"
     },
     {
       "parameters": {
@@ -2013,119 +1636,630 @@
       "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
       "typeVersion": 1.3,
       "position": [
-        4112,
-        1392
+        5184,
+        1008
       ],
-      "id": "ef11b389-67d3-43a3-90ea-998023305a67",
+      "id": "ca59bcbc-0907-4b04-8715-f0c343fbc975",
       "name": "Structured Output Parser1"
     },
     {
       "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
+          "mode": "list",
+          "cachedResultName": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning"
+        },
+        "responsesApiEnabled": false,
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        3904,
+        384
+      ],
+      "id": "d40297d7-f246-4893-847d-fd49cb6a1bad",
+      "name": "OpenAI Chat Model1",
+      "credentials": {
+        "openAiApi": {
+          "id": "UYMDVwaIHcsd5Akh",
+          "name": "nemotron-3-nano-omni"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "0a1404a0-2b00-417c-b200-17505c56b24e",
+              "leftValue": "={{ $('Normalizar Webhook').item.json.from_me }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        3152,
+        240
+      ],
+      "id": "f7db6484-30a4-4b62-adb1-bb26962718eb",
+      "name": "From Me?"
+    },
+    {
+      "parameters": {
         "operation": "executeQuery",
-        "query": "WITH morador_autorizado AS (\n  SELECT m.bloco, m.andar, m.apartamento\n  FROM public.moradores m\n  WHERE m.ativo = true AND CASE WHEN length(regexp_replace(m.whatsapp, '[^0-9]', '', 'g')) IN (10,11)\n  THEN '55' || regexp_replace(m.whatsapp, '[^0-9]', '', 'g')\n  ELSE regexp_replace(m.whatsapp, '[^0-9]', '', 'g') END = $1\n    AND $1 ~ '^55[0-9]{10,11}$'\n), candidatas AS (\n  SELECT e.* FROM public.encomendas e\n  JOIN morador_autorizado m ON m.bloco=e.morador_bloco\n    AND m.andar=e.morador_andar AND m.apartamento=e.morador_apartamento\n  WHERE e.status='AGUARDANDO_RETIRADA'\n    AND (SELECT count(*) FROM morador_autorizado)=1\n    AND ($2='' OR e.codigo_retirada=$2 OR e.protocolo::text=$2)\n    AND $3::boolean = true\n)\nSELECT CASE WHEN count(*)=1 THEN max(protocolo::text) ELSE '' END AS protocolo,\n  CASE WHEN count(*)=1 THEN max(codigo_retirada) ELSE '' END AS codigo_retirada,\n  count(*)::integer AS correspondencias\nFROM candidatas;",
+        "query": "INSERT INTO public.eventos_metricas (\n    fluxo,\n    protocolo,\n    metrica,\n    valor_texto\n)\nVALUES (\n    'encomenda',\n    NULL,\n    'validacao_reprovada',\n    $1\n);",
         "options": {
-          "queryReplacement": "={{ [$json.morador_whatsapp, $json.seletor || '', $json.comando_valido === true] }}"
+          "queryReplacement": "={{\n[\n  JSON.stringify({\n    motivo: $json.motivo,\n    eh_encomenda: $json.eh_encomenda,\n    legivel: $json.legivel,\n    remetente: $json.remetente,\n    destinatario_nome: $json.destinatario_nome,\n    numero: $json.numero,\n    bloco: $json.bloco,\n    andar: $json.andar,\n    complemento: $json.complemento,\n    resumo: $json.resumo\n  })\n]\n}}"
         }
       },
       "type": "n8n-nodes-base.postgres",
-      "typeVersion": 2.8,
+      "typeVersion": 2.6,
       "position": [
-        3184,
-        816
+        5536,
+        144
       ],
-      "id": "fa44da98-c1e9-403a-ab6b-6b42c3fc5255",
-      "name": "Buscar Encomenda Pendente",
+      "id": "4694be96-c603-4ba3-91bb-8ab831db97df",
+      "name": "Metrica Destinatario Nao Encontrado",
       "credentials": {
         "postgres": {
-          "id": "RShdjD2hVLmjIyBj",
+          "id": "2pbpcOFmbeTCpERU",
           "name": "Postgres account"
         }
       }
     },
     {
       "parameters": {
-        "options": {}
+        "resource": "Chatting",
+        "operation": "Send Text",
+        "session": "={{ $('Normalizar Webhook').first().json.session }}",
+        "chatId": "={{ $('Validacao OK?').item.json.whatsapp }}@c.us",
+        "text": "=⚠️ *Destinatário não encontrado no cadastro do condomínio.*\n\nNão localizamos nenhum morador correspondente ao nome, bloco e apartamento identificados na etiqueta.\n\nPor favor, confira os dados na embalagem ou verifique se o morador possui cadastro ativo antes de tentar novamente.",
+        "requestOptions": {}
       },
-      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
-      "typeVersion": 1.2,
+      "type": "n8n-nodes-waha.WAHA",
+      "typeVersion": 202411,
       "position": [
-        1568,
-        1232
+        5808,
+        144
       ],
-      "id": "5350fe78-c510-48e9-86e1-fb5882c1e045",
-      "name": "Google Gemini Chat Model",
+      "id": "96a8d705-1673-4cf9-a50f-d88acc9e2204",
+      "name": "Avisar Portaria Destinatario Nao Encontrado",
       "credentials": {
-        "googlePalmApi": {
-          "id": "WEtNSUPHCvPHNk9J",
-          "name": "Google Gemini(PaLM) Api account"
+        "wahaApi": {
+          "id": "VzDH2gAvHl2zEJnL",
+          "name": "WAHA account"
         }
       }
     },
     {
       "parameters": {
+        "numberInputs": 3
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        7488,
+        864
+      ],
+      "id": "51952b7b-adf0-4831-bb15-ac6deb501f85",
+      "name": "Merge"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Unidade cadastrada: Bloco {{ $('Estruturar Payload').first().json.morador?.bloco || $('Filtra Morador').first().json.bloco || '' }} - Apto {{ $('Estruturar Payload').first().json.morador?.apartamento || $('Filtra Morador').first().json.apartamento || '' }}\nRelato anterior salvo: \"{{ $('Estruturar Payload').first().json.chamado?.relato_morador || '' }}\"\nNova mensagem do morador agora: \"{{ $('Normalizar Webhook').first().json.mensagem || $('Normalizar Webhook').first().json.texto || $('Normalizar Webhook').first().json.text || $('Normalizar Webhook').first().json.body || $('Normalizar Webhook').first().json.message || $('Normalizar Webhook').first().json.conteudo || '' }}\"\nDados brutos recebidos: {{ JSON.stringify($('Normalizar Webhook').first().json) }}\n\nConsolide o relato anterior com a nova mensagem e responda SOMENTE com o JSON.",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "Você é o assistente de portaria responsável pela triagem de chamados do condomínio. Sua tarefa é consolidar o relato do morador e decidir se o chamado já pode ser aberto ou se falta a descrição do problema.\n\nREGRAS DE DECISÃO:\n1. LEITURA OBRIGATÓRIA: Leia o texto do morador em \"Nova mensagem do morador agora\" e também dentro de \"Dados brutos recebidos\".\n2. DADOS DO MORADOR JÁ EXISTEM: O Bloco e o Apartamento já constam no cadastro acima. NUNCA inclua bloco, apartamento, endereço, autorização de entrada ou horário em \"dados_faltantes\".\n3. QUANDO SEGURAR A ABERTURA (dados_faltantes preenchido): APENAS se tanto o \"Relato anterior salvo\" quanto a \"Nova mensagem do morador\" não contiverem nenhuma descrição de problema (ex.: o morador disse apenas \"abrir chamado\" ou \"preciso abrir um chamado\"). Nesse caso:\n   - \"dados_faltantes\": [\"descrição do problema\"]\n   - \"pergunta\": \"Por favor, descreva qual é o problema para que a portaria possa abrir o chamado.\"\n4. QUANDO ABRIR O CHAMADO IMEDIATAMENTE (dados_faltantes = []): Assim que houver QUALQUER descrição de problema no relato anterior OU na nova mensagem (ex.: \"vazamento na torneira\", \"torneira pingando\", \"infiltração\"), considere a triagem CONCLUÍDA:\n   - \"dados_faltantes\": []\n   - \"pergunta\": \"\"\n   - \"resumo\": Resumo claro e impessoal em até 20 palavras combinando o problema e a unidade (ex.: \"Vazamento na torneira do apartamento\").\n\nCategorias permitidas: manutencao, limpeza, seguranca, barulho, outros.\nPrioridades permitidas: baixa, media, alta.\n\nResponda APENAS com o JSON exato abaixo, sem markdown:\n{\n  \"resumo\": \"ate 20 palavras, impessoal\",\n  \"categoria\": \"manutencao|limpeza|seguranca|barulho|outros\",\n  \"prioridade\": \"baixa|media|alta\",\n  \"dados_faltantes\": [],\n  \"pergunta\": \"\",\n  \"motivo\": \"1 frase objetiva\"\n}"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        4960,
+        848
+      ],
+      "id": "4ff1d52f-9b6c-41b2-a3a5-193db143e035",
+      "name": "Analisar Relato Chamado"
+    },
+    {
+      "parameters": {
+        "model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
         "options": {}
       },
-      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
-      "typeVersion": 1.2,
+      "type": "@n8n/n8n-nodes-langchain.lmChatNvidia",
+      "typeVersion": 1,
       "position": [
-        1600,
+        3808,
         736
       ],
-      "id": "2b573a0f-8c49-4028-82e1-d0ee62cc6cc3",
-      "name": "Google Gemini Chat Model1",
+      "id": "794a576e-d97a-4973-9946-12ed92958064",
+      "name": "NVIDIA Nemotron Chat Model",
       "credentials": {
-        "googlePalmApi": {
-          "id": "WEtNSUPHCvPHNk9J",
-          "name": "Google Gemini(PaLM) Api account"
+        "nvidiaApi": {
+          "id": "LkQY50xun8pB8tYm",
+          "name": "NVIDIA Nemotron account"
         }
       }
     },
     {
       "parameters": {
-        "options": {}
+        "operation": "executeQuery",
+        "query": "SELECT\n    c.id,\n    c.protocolo,\n    m.whatsapp AS morador_whatsapp,\n    m.nome AS morador_nome,\n    c.morador_bloco,\n    c.morador_andar,\n    c.morador_apartamento,\n    CONCAT('Bloco ', c.morador_bloco, ' - Apto ', c.morador_apartamento) AS unidade,\n    c.resumo,\n    c.status,\n    c.relato_morador AS relato,\n    c.relato_morador,\n    r.nome AS responsavel,\n    c.responsavel_whatsapp,\n    c.responsavel_chat_id,\n    c.dados_faltantes,\n    c.mensagem_resposta,\n    c.data_abertura AS criado_em,\n    c.created_at,\n    c.updated_at\nFROM public.chamados c\nLEFT JOIN public.moradores m\n  ON c.morador_bloco = m.bloco\n AND c.morador_andar = m.andar\n AND c.morador_apartamento = m.apartamento\nLEFT JOIN public.responsaveis r\n  ON c.responsavel_whatsapp = r.whatsapp\nWHERE\n    (\n        NULLIF(trim($2), '') IS NOT NULL\n        AND upper(trim(c.protocolo::text)) = upper(trim($2))\n        AND (\n            (c.morador_bloco = $3 AND c.morador_andar = $4 AND c.morador_apartamento = $5)\n            OR right(regexp_replace(COALESCE(m.whatsapp, ''), '\\D', '', 'g'), 10) = right(regexp_replace($1, '\\D', '', 'g'), 10)\n        )\n    )\n    OR\n    (\n        NULLIF(trim($2), '') IS NULL\n        AND (\n            (c.morador_bloco = $3 AND c.morador_andar = $4 AND c.morador_apartamento = $5)\n            OR right(regexp_replace(COALESCE(m.whatsapp, ''), '\\D', '', 'g'), 10) = right(regexp_replace($1, '\\D', '', 'g'), 10)\n        )\n    )\nORDER BY\n    CASE\n        WHEN upper(c.status) IN ('ABERTO', 'EM_ANDAMENTO', 'AGUARDANDO_DADOS', 'REABERTO') THEN 0\n        ELSE 1\n    END ASC,\n    c.created_at DESC\nLIMIT 1;",
+        "options": {
+          "queryReplacement": "={{ [\n  $('Parse_Consultar_Chamados').first().json.morador_whatsapp || $('Normalizar Webhook').first().json.morador_whatsapp || $json.chatId || '',\n  $('Parse_Consultar_Chamados').first().json.protocolo || $json.protocolo || '',\n  $('Parse_Consultar_Chamados').first().json.bloco || '',\n  $('Parse_Consultar_Chamados').first().json.andar || '',\n  $('Parse_Consultar_Chamados').first().json.apartamento || ''\n] }}"
+        }
       },
-      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
-      "typeVersion": 1.2,
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
       "position": [
-        3840,
-        1392
+        5552,
+        1472
       ],
-      "id": "84f30c48-b100-4e5a-bf05-7b0f4fddddc4",
-      "name": "Google Gemini Chat Model2",
+      "id": "a128fde1-c932-4e9b-839a-6613b318bfe4",
+      "name": "Buscar Chamado Ativo",
+      "alwaysOutputData": true,
       "credentials": {
-        "googlePalmApi": {
-          "id": "WEtNSUPHCvPHNk9J",
-          "name": "Google Gemini(PaLM) Api account"
+        "postgres": {
+          "id": "2pbpcOFmbeTCpERU",
+          "name": "Postgres account"
         }
       }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const cmd = $('Parse_Consultar_Chamados').item.json || {};\nconst norm = $('Normalizar Webhook').item.json || {};\nconst chamado = $input.item.json || {};\n\nconst session = cmd.session || norm.session || 'default';\nconst chatId = cmd.chatId || norm.chat_id || norm.chatId || '';\nconst textoRaw = String(cmd.texto || cmd.message || norm.texto || norm.mensagem || '').trim();\nconst textoNorm = textoRaw\n  .toLowerCase()\n  .normalize('NFD')\n  .replace(/[\\u0300-\\u036f]/g, '');\n\nconst temChamado = Boolean(chamado && chamado.protocolo);\n\n// Identifica a intenção/comando do morador ou responsável\nlet comando = 'fallback';\n\nif (!temChamado) {\n  comando = 'sem_chamado';\n} else if (/\\b(status|andamento|acompanhar|situacao|consultar|consulta|meu chamado|meus chamados|protocolo)\\b/.test(textoNorm)) {\n  comando = 'status';\n} else if (/\\b(confirmar|confirmo|ok|ciente|recebido|aceito|de acordo)\\b/.test(textoNorm)) {\n  comando = 'confirmo';\n} else if (/\\b(resolvido|resolver|concluido|concluir|finalizado|finalizar|arrumado|pronto|solucionado)\\b/.test(textoNorm)) {\n  comando = 'resolvido';\n} else if (/\\b(reabrir|reabertura|voltou|continua|ainda nao|nao resolveu|pendente novamente)\\b/.test(textoNorm)) {\n  comando = 'reabrir';\n} else if (/\\b(cancelar|cancelamento|desistir|desisto|excluir|apagar|nao precisa mais)\\b/.test(textoNorm)) {\n  comando = 'cancelar';\n}\n\nreturn {\n  json: {\n    session,\n    chatId,\n    chat_id: chatId,\n    comando,\n    tem_chamado: temChamado,\n    texto: textoRaw,\n    protocolo: chamado.protocolo || cmd.protocolo || '',\n    status_atual: chamado.status || '',\n    resumo: chamado.resumo || '',\n    relato: chamado.relato_morador || chamado.relato || '',\n    unidade: chamado.unidade || '',\n    morador_bloco: chamado.morador_bloco || cmd.bloco || '',\n    morador_andar: chamado.morador_andar || cmd.andar || '',\n    morador_apartamento: chamado.morador_apartamento || cmd.apartamento || '',\n    morador_nome: chamado.morador_nome || '',\n    morador_whatsapp: chamado.morador_whatsapp || cmd.morador_whatsapp || '',\n    responsavel: chamado.responsavel || 'Equipe da Portaria',\n    responsavel_whatsapp: chamado.responsavel_whatsapp || '',\n    responsavel_chat_id: chamado.responsavel_chat_id || '',\n    data_abertura: chamado.data_abertura || chamado.criado_em || ''\n  }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        5856,
+        1472
+      ],
+      "id": "14eb662a-c1b1-4be6-8293-a8e1aca8bb0b",
+      "name": "Preparar Comando"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Leitura segura dos nós anteriores (funciona tanto via webhook quanto via execução manual EF_Consultar_Chamados)\nconst manual = $('EF_Consultar_Chamados1').isExecuted ? ($('EF_Consultar_Chamados1').first().json || {}) : {};\nconst norm = $('Normalizar Webhook').isExecuted ? ($('Normalizar Webhook').first().json || {}) : {};\nconst payload = $('Estruturar Payload').isExecuted ? ($('Estruturar Payload').first().json || {}) : {};\nconst moradorDb = $('Filtra Morador').isExecuted ? ($('Filtra Morador').first().json || {}) : {};\nconst geminiOut = $('Extrair Dados IA').isExecuted ? ($('Extrair Dados IA').first().json?.output || {}) : {};\nconst rawBody = $json.body || {};\n\n// 1. Identificação do usuário e sessão\nconst session = manual.session || norm.session || 'default';\n\nconst chatId =\n  manual.chatId ||\n  norm.chat_id ||\n  norm.chatId ||\n  geminiOut.identificador_usuario ||\n  rawBody.TargetChat ||\n  rawBody.TargetSender ||\n  '';\n\nconst moradorWhatsapp =\n  manual.morador_whatsapp ||\n  norm.morador_whatsapp ||\n  norm.whatsapp ||\n  norm.telefone ||\n  geminiOut.identificador_usuario ||\n  rawBody.TargetSender ||\n  chatId ||\n  '';\n\n// Dados cadastrais do morador (para garantir consulta mesmo quando chatId vier como @lid)\nconst bloco = payload.morador?.bloco || moradorDb.bloco || '';\nconst andar = payload.morador?.andar || moradorDb.andar || '';\nconst apartamento = payload.morador?.apartamento || moradorDb.apartamento || '';\n\n// 2. Texto da mensagem recebida\nconst texto = String(\n  manual.message ||\n  manual.texto ||\n  norm.texto ||\n  norm.mensagem ||\n  norm.body ||\n  rawBody.Message?.conversation ||\n  rawBody.RawMessage?.conversation ||\n  ''\n).trim();\n\n// 3. Extrai protocolo UUID se o morador tiver informado na mensagem\nconst uuidMatch = texto.match(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i);\nconst protocolo = uuidMatch\n  ? uuidMatch[0]\n  : (manual.protocolo || payload.chamado?.protocolo || '');\n\nreturn [\n  {\n    json: {\n      session,\n      chatId,\n      chat_id: chatId,\n      morador_whatsapp: moradorWhatsapp,\n      bloco,\n      andar,\n      apartamento,\n      texto,\n      message: texto,\n      protocolo\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        5216,
+        1472
+      ],
+      "id": "ed937231-6379-4dd5-897d-0fdbd38c4165",
+      "name": "Parse_Consultar_Chamados"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "c6863489-4ab0-4cca-9381-28be3b437530",
+              "name": "session",
+              "value": "={{ $('Classificar').item.json.body.session }}",
+              "type": "string"
+            },
+            {
+              "id": "cf6f195d-1bbe-43f7-86bc-0ea03bddcf76",
+              "name": "chatId",
+              "value": "={{ $('Classificar').item.json.body.payload.from }}",
+              "type": "string"
+            },
+            {
+              "id": "235cddbe-83f4-4cce-b22b-6464e05cab70",
+              "name": "message",
+              "value": "={{ $('Classificar').item.json.body.payload.body }}",
+              "type": "string"
+            },
+            {
+              "id": "5706843b-6588-4b97-b670-668c93e21378",
+              "name": "pushName",
+              "value": "={{ $('Classificar').item.json.body.payload._data.Info.PushName }}",
+              "type": "string"
+            },
+            {
+              "id": "e18efa3f-cfa8-412b-8f42-eddace35617e",
+              "name": "morador_whatsapp",
+              "value": "={{ $('Classificar').item.json.body.payload._data.Info.SenderAlt }}",
+              "type": "string"
+            },
+            {
+              "id": "79a0ceda-2e7d-47ca-b961-28db83dd7671",
+              "name": "payload_id",
+              "value": "={{ $('Classificar').item.json.body.payload.id }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        4864,
+        1472
+      ],
+      "id": "51a74aed-bd91-48c5-b687-5498decfc55d",
+      "name": "EF_Consultar_Chamados1"
+    },
+    {
+      "parameters": {
+        "model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatNvidia",
+      "typeVersion": 1,
+      "position": [
+        4864,
+        1008
+      ],
+      "id": "5b6f452c-069b-49b9-a0d9-3385fd64c395",
+      "name": "NVIDIA Nemotron Chat Model1",
+      "credentials": {
+        "nvidiaApi": {
+          "id": "LkQY50xun8pB8tYm",
+          "name": "NVIDIA Nemotron account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT\n  id AS chamado_id,\n  protocolo,\n  resumo,\n  relato_morador,\n  status,\n  data_abertura\nFROM chamados\nWHERE morador_bloco = $1\n  AND morador_andar = $2\n  AND morador_apartamento = $3\n  AND status NOT IN ('RESOLVIDO', 'CANCELADO', 'FECHADO')\nORDER BY data_abertura DESC;",
+        "options": {
+          "queryReplacement": "={{ [\n  $json.morador_bloco || $('Preparar Comando').item.json.morador_bloco,\n  $json.morador_andar || $('Preparar Comando').item.json.morador_andar,\n  $json.morador_apartamento || $('Preparar Comando').item.json.morador_apartamento\n] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        6656,
+        1264
+      ],
+      "id": "052cc4be-5124-4b81-aac3-a69c80991920",
+      "name": "Buscar Chamados Abertos",
+      "alwaysOutputData": true,
+      "credentials": {
+        "postgres": {
+          "id": "2pbpcOFmbeTCpERU",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const chamados = $input.all().map(item => item.json);\n\n// Caso não encontre nenhum chamado aberto\nif (!chamados.length || !chamados[0].chamado_id) {\n  return [{\n    json: {\n      mensagem: \"Olá! 👋 Tudo bem?\\n\\nVocê não possui nenhum chamado em aberto no momento. 😊\\n\\nSe precisar registrar uma nova solicitação, é só me enviar por aqui!\"\n    }\n  }];\n}\n\n// Função auxiliar para formatar a data da última atualização\nconst formatarData = (dataIso) => {\n  if (!dataIso) return 'Aguardando atendimento';\n  const data = new Date(dataIso);\n  const dataStr = data.toLocaleDateString('pt-BR', {\n    timeZone: 'America/Sao_Paulo',\n    day: '2-digit',\n    month: '2-digit',\n    year: 'numeric'\n  });\n  const horaStr = data.toLocaleTimeString('pt-BR', {\n    timeZone: 'America/Sao_Paulo',\n    hour: '2-digit',\n    minute: '2-digit'\n  });\n  return `Aberto em ${dataStr} às ${horaStr}`;\n};\n\n// Monta cada card de chamado de forma limpa e organizada\nconst lista = chamados.map((c, index) => {\n  const assunto = c.resumo || c.relato_morador || 'Não informado';\n  const ultimaAtualizacao = c.ultimo_evento || formatarData(c.data_abertura);\n\n  return `*${index + 1}. Chamado #${c.protocolo}*\\n` +\n         `📌 *Status:* ${c.status}\\n` +\n         `📝 *Assunto:* ${assunto}\\n` +\n         `🕒 *Atualização:* ${ultimaAtualizacao}`;\n}).join('\\n\\n────────────────────\\n\\n');\n\nconst cabecalho = chamados.length === 1 \n  ? \"Olá! 👋 Encontrei *1 chamado aberto* em seu nome:\\n\\n\" \n  : `Olá! 👋 Encontrei *${chamados.length} chamados abertos* em seu nome:\\n\\n`;\n\nconst rodape = \"\\n\\n────────────────────\\n\" +\n               \"💡 *Como atualizar um chamado?*\\n\" +\n               \"Responda com um dos comandos abaixo:\\n\" +\n               \"• *RESOLVIDO* — encerrar o chamado\\n\" +\n               \"• *REABRIR* — solicitar nova análise\\n\" +\n               \"• *CANCELAR* — cancelar a solicitação\";\n\nreturn [{\n  json: {\n    mensagem: cabecalho + lista + rodape\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        6880,
+        1264
+      ],
+      "id": "b0f103a8-971e-4570-b234-83d9cc5621b4",
+      "name": "Formatar Mensagem Status"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH atualizado AS (\n  UPDATE public.encomendas e\n  SET status=CASE WHEN $2='confirmar_retirada' THEN 'RETIRADA' ELSE e.status END,\n    data_retirada=CASE WHEN $2='confirmar_retirada' THEN NOW() ELSE e.data_retirada END,\n    updated_at=NOW()\n  WHERE e.protocolo=$1::uuid AND e.status='AGUARDANDO_RETIRADA'\n    AND $2 IN ('confirmar_leitura','confirmar_retirada')\n    AND e.codigo_retirada=$4 AND $3 ~ '^55[0-9]{10,11}$'\n    AND (SELECT count(*) FROM public.moradores m\n      WHERE m.ativo=true AND CASE WHEN length(regexp_replace(m.whatsapp, '[^0-9]', '', 'g')) IN (10,11)\n  THEN '55' || regexp_replace(m.whatsapp, '[^0-9]', '', 'g')\n  ELSE regexp_replace(m.whatsapp, '[^0-9]', '', 'g') END=$3)=1\n    AND EXISTS (SELECT 1 FROM public.moradores m\n      WHERE m.ativo=true AND m.bloco=e.morador_bloco\n        AND m.andar=e.morador_andar AND m.apartamento=e.morador_apartamento\n        AND CASE WHEN length(regexp_replace(m.whatsapp, '[^0-9]', '', 'g')) IN (10,11)\n  THEN '55' || regexp_replace(m.whatsapp, '[^0-9]', '', 'g')\n  ELSE regexp_replace(m.whatsapp, '[^0-9]', '', 'g') END=$3)\n  RETURNING e.protocolo,e.codigo_retirada,e.status,e.destinatario_nome,\n    e.morador_bloco,e.morador_andar,e.morador_apartamento\n) SELECT * FROM atualizado;",
+        "options": {
+          "queryReplacement": "={{ [ $('Consultar Encomenda Pendente').item.json.protocolo, $('Consultar_Encomenda1').item.json.acao, $('Consultar_Encomenda1').item.json.morador_whatsapp, $('Consultar Encomenda Pendente').item.json.codigo_retirada ] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        6624,
+        672
+      ],
+      "id": "e470faed-3edd-4c2c-a7f6-e8c63ad7fb0a",
+      "name": "Registrar Evento Resposta1",
+      "credentials": {
+        "postgres": {
+          "id": "2pbpcOFmbeTCpERU",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "Chatting",
+        "operation": "Send Text",
+        "session": "={{ $('Consultar_Encomenda1').item.json.session || 'default' }}",
+        "chatId": "={{ $('Normalizar Webhook').item.json.chamado_responsavel_whatsapp }}@c.us",
+        "text": "={{ $json.mensagem }}",
+        "requestOptions": {}
+      },
+      "type": "n8n-nodes-waha.WAHA",
+      "typeVersion": 202411,
+      "position": [
+        6272,
+        672
+      ],
+      "id": "a3c06b04-b0c1-4ab1-bc97-dd58a9bcd882",
+      "name": "Confirmar ao Morador1",
+      "credentials": {
+        "wahaApi": {
+          "id": "VzDH2gAvHl2zEJnL",
+          "name": "WAHA account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Pega os itens retornados pelo nó Consultar Encomenda Pendente\nconst itens = $input.all()\n  .map(item => item.json)\n  .filter(e => e && (e.encomenda_id || e.codigo_retirada)); // Ignora objeto vazio gerado pelo \"Always Output Data\"\n\n// Se não houver nenhuma encomenda pendente\nif (itens.length === 0) {\n  return [{\n    json: {\n      tem_encomenda: false,\n      mensagem: '📭 Você não possui nenhuma encomenda aguardando retirada na portaria no momento.'\n    }\n  }];\n}\n\n// Se houver 1 ou mais encomendas, formata a lista com data e hora da coleta\nconst lista = itens.map((e, idx) => {\n  const dataFormatada = e.data_recebimento\n    ? new Date(e.data_recebimento).toLocaleString('pt-BR', {\n        timeZone: 'America/Sao_Paulo',\n        day: '2-digit',\n        month: '2-digit',\n        year: 'numeric',\n        hour: '2-digit',\n        minute: '2-digit'\n      })\n    : 'Data não registrada';\n\n  return `*${idx + 1}. Código:* \\`${e.codigo_retirada}\\` (Recebido em: ${dataFormatada})`;\n}).join('\\n');\n\nconst plural = itens.length > 1;\n\nreturn [{\n  json: {\n    tem_encomenda: true,\n    mensagem: `📦 Você possui *${itens.length} ${plural ? 'encomendas' : 'encomenda'}* aguardando retirada na portaria:\\n\\n${lista}\\n\\nPara confirmar a retirada, responda *RETIREI*${plural ? ' seguido do código da encomenda' : ''}.`\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        5936,
+        672
+      ],
+      "id": "956e5770-a628-40ce-8dff-ffa175880ee0",
+      "name": "Formatar Mensagem Encomendas1"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH atualizado AS (\n  UPDATE public.encomendas e\n  SET status=CASE WHEN $2='confirmar_retirada' THEN 'RETIRADA' ELSE e.status END,\n    data_retirada=CASE WHEN $2='confirmar_retirada' THEN NOW() ELSE e.data_retirada END,\n    updated_at=NOW()\n  WHERE e.protocolo=$1::uuid AND e.status='AGUARDANDO_RETIRADA'\n    AND $2 IN ('confirmar_leitura','confirmar_retirada')\n    AND e.codigo_retirada=$4 AND $3 ~ '^55[0-9]{10,11}$'\n    AND (SELECT count(*) FROM public.moradores m\n      WHERE m.ativo=true AND CASE WHEN length(regexp_replace(m.whatsapp, '[^0-9]', '', 'g')) IN (10,11)\n  THEN '55' || regexp_replace(m.whatsapp, '[^0-9]', '', 'g')\n  ELSE regexp_replace(m.whatsapp, '[^0-9]', '', 'g') END=$3)=1\n    AND EXISTS (SELECT 1 FROM public.moradores m\n      WHERE m.ativo=true AND m.bloco=e.morador_bloco\n        AND m.andar=e.morador_andar AND m.apartamento=e.morador_apartamento\n        AND CASE WHEN length(regexp_replace(m.whatsapp, '[^0-9]', '', 'g')) IN (10,11)\n  THEN '55' || regexp_replace(m.whatsapp, '[^0-9]', '', 'g')\n  ELSE regexp_replace(m.whatsapp, '[^0-9]', '', 'g') END=$3)\n  RETURNING e.protocolo,e.codigo_retirada,e.status,e.destinatario_nome,\n    e.morador_bloco,e.morador_andar,e.morador_apartamento\n) SELECT * FROM atualizado;",
+        "options": {
+          "queryReplacement": "={{ [ $('Buscar Encomenda Pendente').item.json.protocolo, $('Parse_Encomenda_Resposta').item.json.acao, $('Parse_Encomenda_Resposta').item.json.morador_whatsapp, $('Buscar Encomenda Pendente').item.json.codigo_retirada ] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        6624,
+        496
+      ],
+      "id": "6555b3f2-942e-4573-abe8-9eeb08e62a62",
+      "name": "Registrar Evento Resposta",
+      "credentials": {
+        "postgres": {
+          "id": "2pbpcOFmbeTCpERU",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "Chatting",
+        "operation": "Send Text",
+        "session": "={{ $('Parse_Encomenda_Resposta').item.json.session || 'default' }}",
+        "chatId": "={{ $('Normalizar Webhook').item.json.chamado_responsavel_whatsapp }}@c.us",
+        "text": "={{ $('Tratar Resposta Encomenda').item.json.mensagem }}",
+        "requestOptions": {}
+      },
+      "type": "n8n-nodes-waha.WAHA",
+      "typeVersion": 202411,
+      "position": [
+        6272,
+        496
+      ],
+      "id": "358d626f-92b5-465d-bb9d-92fcec36aed8",
+      "name": "Confirmar ao Morador",
+      "credentials": {
+        "wahaApi": {
+          "id": "VzDH2gAvHl2zEJnL",
+          "name": "WAHA account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "9487a668-d405-418a-a0b1-cdf999d1ee94",
+              "name": "session",
+              "value": "={{ $('Classificar').item.json.body.session }}",
+              "type": "string"
+            },
+            {
+              "id": "b32f3f08-9b8e-425a-a849-5b51c769d331",
+              "name": "chatId",
+              "value": "={{ $('Classificar').item.json.body.payload.from }}",
+              "type": "string"
+            },
+            {
+              "id": "706aa0ac-080a-4c92-a27e-3fd54d74f5cd",
+              "name": "message",
+              "value": "={{ $('Classificar').item.json.body.payload.body }}",
+              "type": "string"
+            },
+            {
+              "id": "c275cbc5-9042-40d0-a8ee-b13c8b8e9864",
+              "name": "pushName",
+              "value": "={{ $('Classificar').item.json.body.payload._data.Info.PushName }}",
+              "type": "string"
+            },
+            {
+              "id": "31325484-2719-4797-9d64-cdcb5e19a261",
+              "name": "morador_whatsapp",
+              "value": "={{ $('Classificar').item.json.body.payload._data.Info.SenderAlt }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        4928,
+        496
+      ],
+      "id": "a970808c-9508-4b84-a34e-74b482c2e112",
+      "name": "EF_Encomenda_Resposta"
+    },
+    {
+      "parameters": {
+        "jsCode": "return (function parseResposta($) {\n  const norm = $('Normalizar Webhook').item.json || {};\n  const morador = $('Filtra Morador').item.json || {};\n  const telefone = value => {\n    const raw = String(value || '');\n    if (raw.includes('@') && !/@(?:c\\.us|s\\.whatsapp\\.net)$/.test(raw)) return '';\n    const digits = raw.split('@')[0].replace(/\\D/g, '');\n    if (/^\\d{10,11}$/.test(digits)) return '55' + digits;\n    return /^55\\d{10,11}$/.test(digits) ? digits : '';\n  };\n  const sender = /@(?:c\\.us|s\\.whatsapp\\.net)$/.test(String(norm.chat_id || ''))\n    ? telefone(norm.chat_id) : telefone(norm.chamado_responsavel_whatsapp);\n  if (!sender || morador.ativo !== true || telefone(morador.whatsapp) !== sender) {\n    throw new Error('Remetente não vinculado a um morador ativo.');\n  }\n  const texto = String(norm.mensagem || norm.texto || norm.text || norm.chamado_relato || '').trim();\n  const normalized = texto.toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g, '');\n  const command = normalized.match(/^(recebi|retirei|peguei|ja peguei|ok|li|ciente|consultar|encomenda)(?:\\s+(?:(?:codigo|protocolo)\\s*[:#-]?\\s*)?([0-9]{4,10}|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}))?[.!]?$/);\n  const retirada = command && ['recebi','retirei','peguei','ja peguei'].includes(command[1]);\n  return { json: {\n    session: norm.session || 'default', chat_id: norm.chat_id || '', texto,\n    acao: retirada ? 'confirmar_retirada' : 'confirmar_leitura',\n    seletor: command?.[2] || '', comando_valido: Boolean(command),\n    morador_whatsapp: sender, morador_nome: morador.nome || '',\n    morador_bloco: morador.bloco || '', morador_andar: morador.andar || '',\n    morador_apartamento: morador.apartamento || '',\n  } };\n})($);"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        5264,
+        496
+      ],
+      "id": "b19b5e91-94c5-443b-96a0-28ac0a3fbc9a",
+      "name": "Parse_Encomenda_Resposta",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT\n  id AS encomenda_id,\n  protocolo,\n  codigo_retirada,\n  dados_remetente,\n  status,\n  data_recebimento\nFROM encomendas\nWHERE morador_bloco = $1\n  AND morador_andar = $2\n  AND morador_apartamento = $3\n  AND status NOT IN ('ENTREGUE', 'RETIRADA', 'CANCELADA')\n  AND (\n    $4::text IS NULL \n    OR $4::text = '' \n    OR codigo_retirada ILIKE $4 \n    OR protocolo::text ILIKE $4 || '%'\n  )\nORDER BY data_recebimento DESC;",
+        "options": {
+          "queryReplacement": "={{ [\n  $json.morador_bloco,\n  $json.morador_andar,\n  $json.morador_apartamento,\n  $json.codigo_informado || ''\n] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.8,
+      "position": [
+        5632,
+        496
+      ],
+      "id": "fb1af24d-57c8-49a4-8ab5-669b1346fed4",
+      "name": "Buscar Encomenda Pendente",
+      "alwaysOutputData": true,
+      "credentials": {
+        "postgres": {
+          "id": "2pbpcOFmbeTCpERU",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "9487a668-d405-418a-a0b1-cdf999d1ee94",
+              "name": "session",
+              "value": "={{ $('Classificar').item.json.body.session }}",
+              "type": "string"
+            },
+            {
+              "id": "b32f3f08-9b8e-425a-a849-5b51c769d331",
+              "name": "chatId",
+              "value": "={{ $('Classificar').item.json.body.payload.from }}",
+              "type": "string"
+            },
+            {
+              "id": "706aa0ac-080a-4c92-a27e-3fd54d74f5cd",
+              "name": "message",
+              "value": "={{ $('Classificar').item.json.body.payload.body }}",
+              "type": "string"
+            },
+            {
+              "id": "c275cbc5-9042-40d0-a8ee-b13c8b8e9864",
+              "name": "pushName",
+              "value": "={{ $('Classificar').item.json.body.payload._data.Info.PushName }}",
+              "type": "string"
+            },
+            {
+              "id": "31325484-2719-4797-9d64-cdcb5e19a261",
+              "name": "morador_whatsapp",
+              "value": "={{ $('Classificar').item.json.body.payload._data.Info.SenderAlt }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        4912,
+        672
+      ],
+      "id": "43fcdf2f-5022-4c36-9ab8-d2cfefe9ae45",
+      "name": "Consultar_Encomenda"
+    },
+    {
+      "parameters": {
+        "jsCode": "return (function parseResposta($) {\n  const norm = $('Normalizar Webhook').item.json || {};\n  const morador = $('Filtra Morador').item.json || {};\n  const telefone = value => {\n    const raw = String(value || '');\n    if (raw.includes('@') && !/@(?:c\\.us|s\\.whatsapp\\.net)$/.test(raw)) return '';\n    const digits = raw.split('@')[0].replace(/\\D/g, '');\n    if (/^\\d{10,11}$/.test(digits)) return '55' + digits;\n    return /^55\\d{10,11}$/.test(digits) ? digits : '';\n  };\n  const sender = /@(?:c\\.us|s\\.whatsapp\\.net)$/.test(String(norm.chat_id || ''))\n    ? telefone(norm.chat_id) : telefone(norm.chamado_responsavel_whatsapp);\n  if (!sender || morador.ativo !== true || telefone(morador.whatsapp) !== sender) {\n    throw new Error('Remetente não vinculado a um morador ativo.');\n  }\n  const texto = String(norm.mensagem || norm.texto || norm.text || norm.chamado_relato || '').trim();\n  const normalized = texto.toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g, '');\n  const command = normalized.match(/^(recebi|retirei|peguei|ja peguei|ok|li|ciente|consultar|encomenda)(?:\\s+(?:(?:codigo|protocolo)\\s*[:#-]?\\s*)?([0-9]{4,10}|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}))?[.!]?$/);\n  const retirada = command && ['recebi','retirei','peguei','ja peguei'].includes(command[1]);\n  return { json: {\n    session: norm.session || 'default', chat_id: norm.chat_id || '', texto,\n    acao: retirada ? 'confirmar_retirada' : 'confirmar_leitura',\n    seletor: command?.[2] || '', comando_valido: Boolean(command),\n    morador_whatsapp: sender, morador_nome: morador.nome || '',\n    morador_bloco: morador.bloco || '', morador_andar: morador.andar || '',\n    morador_apartamento: morador.apartamento || '',\n  } };\n})($);"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        5264,
+        672
+      ],
+      "id": "6a2e6ba4-42a3-4a8e-80fb-caffb6f34d40",
+      "name": "Consultar_Encomenda1",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT\n  id AS encomenda_id,\n  protocolo,\n  codigo_retirada,\n  dados_remetente,\n  destinatario_nome,\n  status,\n  data_recebimento\nFROM encomendas\nWHERE morador_bloco = $1\n  AND morador_andar = $2\n  AND morador_apartamento = $3\n  AND status NOT IN ('ENTREGUE', 'RETIRADA', 'CANCELADA')\nORDER BY data_recebimento DESC;",
+        "options": {
+          "queryReplacement": "={{ [\n  $json.morador_bloco || $('Consultar_Encomenda1').item.json.morador_bloco,\n  $json.morador_andar || $('Consultar_Encomenda1').item.json.morador_andar,\n  $json.morador_apartamento || $('Consultar_Encomenda1').item.json.morador_apartamento\n] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.8,
+      "position": [
+        5616,
+        672
+      ],
+      "id": "d9670e34-25fb-4b39-8c43-30e2854063e7",
+      "name": "Consultar Encomenda Pendente",
+      "alwaysOutputData": true,
+      "credentials": {
+        "postgres": {
+          "id": "2pbpcOFmbeTCpERU",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// 1. Captura os dados dos nós anteriores\nconst encomendas = $('Buscar Encomenda Pendente').all().map(item => item.json);\nconst dadosResposta = $('Parse_Encomenda_Resposta').first().json;\n\n// Identifica se a intenção do morador foi apenas confirmar leitura (\"LI\", \"OK\", \"CIENTE\", etc.)\nconst textoLimpo = (dadosResposta.mensagem || dadosResposta.texto || '').trim().toUpperCase();\nconst ehLeitura = dadosResposta.ehLeitura === true || ['LI', 'OK', 'CIENTE', 'ENTENDI', 'RECEBIDO', 'BELEZA', 'BLZ', 'OBRIGADO', 'OBRIGADA'].includes(textoLimpo);\n\n// Caso nenhuma encomenda seja encontrada\nif (!encomendas || encomendas.length === 0) {\n  return [{\n    json: {\n      acao: 'SEM_ENCOMENDA',\n      mensagem: 'Não encontrei nenhuma encomenda pendente de retirada no momento.'\n    }\n  }];\n}\n\n// 2. Confirmação de leitura (\"LI\", \"OK\", \"CIENTE\"): confirma a mais recente (ou todas) sem travar\nif (ehLeitura) {\n  const maisRecente = encomendas[0];\n  const avisoExtra = encomendas.length > 1\n    ? `\\n\\n📌 *Lembrete:* Você possui *${encomendas.length} encomendas* aguardando retirada na portaria.`\n    : '';\n\n  return [{\n    json: {\n      acao: 'CONFIRMAR_LEITURA',\n      encomenda_ids: encomendas.map(e => e.encomenda_id),\n      encomenda_id: maisRecente.encomenda_id,\n      mensagem: `✅ Leitura confirmada! Obrigado por avisar.${avisoExtra}\\n\\nQuando retirar na portaria, responda *RETIREI*${encomendas.length > 1 ? ' seguido do código da encomenda' : ''}.`\n    }\n  }];\n}\n\n// 3. Apenas 1 encomenda encontrada (ou filtrada pelo código informado): dá baixa direto\nif (encomendas.length === 1) {\n  const enc = encomendas[0];\n  return [{\n    json: {\n      acao: 'DAR_BAIXA',\n      encomenda_id: enc.encomenda_id,\n      protocolo: enc.protocolo,\n      codigo_retirada: enc.codigo_retirada,\n      mensagem: `📦 Retirada confirmada com sucesso para a encomenda *#${enc.codigo_retirada}*! Obrigado.`\n    }\n  }];\n}\n\n// 4. Múltiplas encomendas abertas e o morador pediu baixa (\"RETIREI\" / \"RECEBI\") sem informar o código\nconst listaCodigos = encomendas.map((e, idx) => {\n  const dataFormatada = e.data_recebimento\n    ? new Date(e.data_recebimento).toLocaleString('pt-BR', {\n        timeZone: 'America/Sao_Paulo',\n        day: '2-digit',\n        month: '2-digit',\n        year: 'numeric',\n        hour: '2-digit',\n        minute: '2-digit'\n      })\n    : 'Data não registrada';\n\n  return `*${idx + 1}. Código:* \\`${e.codigo_retirada}\\` (Recebido em: ${dataFormatada})`;\n}).join('\\n');\n\nreturn [{\n  json: {\n    acao: 'AMBIGUIDADE_RETIRADA',\n    mensagem: `📦 Você possui *${encomendas.length} encomendas* aguardando retirada:\\n\\n${listaCodigos}\\n\\nPor favor, responda *RETIREI* seguido do *código* da encomenda que você pegou (ex: *RETIREI ${encomendas[0].codigo_retirada}*).`\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        5936,
+        496
+      ],
+      "id": "283d04dc-bfa6-4282-b07a-3507baca3358",
+      "name": "Tratar Resposta Encomenda"
     }
   ],
   "pinData": {},
   "connections": {
-    "Encomenda Aberta?": {
-      "main": [
-        [
-          {
-            "node": "Registrar Evento Resposta",
-            "type": "main",
-            "index": 0
-          }
-        ],
-        [
-          {
-            "node": "Metrica Sem Correspondencia",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
     "Validar Evento": {
       "main": [
         [],
         [
           {
-            "node": "ENCOMENDA ?",
+            "node": "From Me?",
             "type": "main",
             "index": 0
           }
@@ -2136,6 +2270,13 @@
       "main": [
         [
           {
+            "node": "Resposta Morador",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
             "node": "EF_Encomenda_Resposta",
             "type": "main",
             "index": 0
@@ -2143,21 +2284,21 @@
         ],
         [
           {
-            "node": "IA Triagem Chamado",
+            "node": "Consultar_Encomenda",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "EF_Consultar_Chamados",
+            "node": "Analisar Relato Chamado",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "Resposta Morador",
+            "node": "EF_Consultar_Chamados1",
             "type": "main",
             "index": 0
           }
@@ -2169,17 +2310,6 @@
         [
           {
             "node": "Normalizar Webhook",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "IA Triagem Chamado": {
-      "main": [
-        [
-          {
-            "node": "Interpretar Triagem",
             "type": "main",
             "index": 0
           }
@@ -2231,7 +2361,7 @@
         [],
         [
           {
-            "node": "Metrica Falha Envio Chamado",
+            "node": "Merge",
             "type": "main",
             "index": 0
           }
@@ -2254,31 +2384,9 @@
         [],
         [
           {
-            "node": "Metrica Falha Envio Chamado",
+            "node": "Merge",
             "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Buscar Chamado Ativo": {
-      "main": [
-        [
-          {
-            "node": "Preparar Comando",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Preparar Comando": {
-      "main": [
-        [
-          {
-            "node": "Qual Comando?",
-            "type": "main",
-            "index": 0
+            "index": 1
           }
         ]
       ]
@@ -2294,7 +2402,7 @@
         ],
         [
           {
-            "node": "Buscar Ultimo Evento",
+            "node": "Buscar Chamados Abertos",
             "type": "main",
             "index": 0
           }
@@ -2336,17 +2444,6 @@
         ]
       ]
     },
-    "Buscar Ultimo Evento": {
-      "main": [
-        [
-          {
-            "node": "Responder Status",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
     "Confirmar Chamado": {
       "main": [
         [
@@ -2363,9 +2460,9 @@
         [],
         [
           {
-            "node": "Metrica Falha Envio Chamado",
+            "node": "Merge",
             "type": "main",
-            "index": 0
+            "index": 2
           }
         ]
       ]
@@ -2407,52 +2504,8 @@
       "ai_memory": [
         [
           {
-            "node": "IA Triagem Chamado",
+            "node": "Analisar Relato Chamado",
             "type": "ai_memory",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "EF_Encomenda_Resposta": {
-      "main": [
-        [
-          {
-            "node": "Parse_Encomenda_Resposta",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "EF_Consultar_Chamados": {
-      "main": [
-        [
-          {
-            "node": "Parse_Consultar_Chamados",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Parse_Encomenda_Resposta": {
-      "main": [
-        [
-          {
-            "node": "Buscar Encomenda Pendente",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Parse_Consultar_Chamados": {
-      "main": [
-        [
-          {
-            "node": "Buscar Chamado Ativo",
-            "type": "main",
             "index": 0
           }
         ]
@@ -2467,11 +2520,6 @@
             "index": 0
           }
         ]
-      ]
-    },
-    "Execute a SQL query": {
-      "main": [
-        []
       ]
     },
     "Consolidar Dados": {
@@ -2533,18 +2581,7 @@
       "main": [
         [
           {
-            "node": "Code in JavaScript",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Code in JavaScript": {
-      "main": [
-        [
-          {
-            "node": "MORADOR ?",
+            "node": "Validacao OK?",
             "type": "main",
             "index": 0
           }
@@ -2560,13 +2597,7 @@
             "index": 0
           }
         ],
-        [
-          {
-            "node": "Filtra Morador",
-            "type": "main",
-            "index": 0
-          }
-        ]
+        []
       ]
     },
     "Memoria Triagem": {
@@ -2617,7 +2648,7 @@
       "main": [
         [
           {
-            "node": "Validacao OK?",
+            "node": "Preparar Encomenda",
             "type": "main",
             "index": 0
           }
@@ -2628,7 +2659,7 @@
       "main": [
         [
           {
-            "node": "Preparar Encomenda",
+            "node": "MORADOR ?",
             "type": "main",
             "index": 0
           }
@@ -2679,6 +2710,13 @@
             "type": "main",
             "index": 0
           }
+        ],
+        [
+          {
+            "node": "Metrica Destinatario Nao Encontrado",
+            "type": "main",
+            "index": 0
+          }
         ]
       ]
     },
@@ -2693,16 +2731,11 @@
         ]
       ]
     },
-    "Resposta Morador": {
-      "main": [
-        []
-      ]
-    },
     "Structured Output Parser1": {
       "ai_outputParser": [
         [
           {
-            "node": "IA Triagem Chamado",
+            "node": "Analisar Relato Chamado",
             "type": "ai_outputParser",
             "index": 0
           }
@@ -2731,51 +2764,7 @@
         ]
       ]
     },
-    "Registrar Evento Resposta": {
-      "main": [
-        [
-          {
-            "node": "Confirmar ao Morador",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Metrica Sem Correspondencia": {
-      "main": [
-        [
-          {
-            "node": "Morador Sem Encomenda",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Buscar Encomenda Pendente": {
-      "main": [
-        [
-          {
-            "node": "Encomenda Aberta?",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Google Gemini Chat Model": {
-      "ai_languageModel": [
-        [
-          {
-            "node": "Agente Triagem",
-            "type": "ai_languageModel",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Google Gemini Chat Model1": {
+    "OpenAI Chat Model1": {
       "ai_languageModel": [
         [
           {
@@ -2786,29 +2775,277 @@
         ]
       ]
     },
-    "Google Gemini Chat Model2": {
+    "From Me?": {
+      "main": [
+        [
+          {
+            "node": "ENCOMENDA ?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Filtra Morador",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Metrica Destinatario Nao Encontrado": {
+      "main": [
+        [
+          {
+            "node": "Avisar Portaria Destinatario Nao Encontrado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "Metrica Falha Envio Chamado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Analisar Relato Chamado": {
+      "main": [
+        [
+          {
+            "node": "Interpretar Triagem",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Resposta Morador": {
+      "main": [
+        []
+      ]
+    },
+    "NVIDIA Nemotron Chat Model": {
       "ai_languageModel": [
         [
           {
-            "node": "IA Triagem Chamado",
+            "node": "Agente Triagem",
             "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Buscar Chamado Ativo": {
+      "main": [
+        [
+          {
+            "node": "Preparar Comando",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse_Consultar_Chamados": {
+      "main": [
+        [
+          {
+            "node": "Buscar Chamado Ativo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "EF_Consultar_Chamados1": {
+      "main": [
+        [
+          {
+            "node": "Parse_Consultar_Chamados",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar Comando": {
+      "main": [
+        [
+          {
+            "node": "Qual Comando?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "NVIDIA Nemotron Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Analisar Relato Chamado",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Buscar Chamados Abertos": {
+      "main": [
+        [
+          {
+            "node": "Formatar Mensagem Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Formatar Mensagem Status": {
+      "main": [
+        [
+          {
+            "node": "Responder Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Confirmar ao Morador1": {
+      "main": [
+        [
+          {
+            "node": "Registrar Evento Resposta1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Formatar Mensagem Encomendas1": {
+      "main": [
+        [
+          {
+            "node": "Confirmar ao Morador1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Registrar Evento Resposta": {
+      "main": [
+        []
+      ]
+    },
+    "EF_Encomenda_Resposta": {
+      "main": [
+        [
+          {
+            "node": "Parse_Encomenda_Resposta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse_Encomenda_Resposta": {
+      "main": [
+        [
+          {
+            "node": "Buscar Encomenda Pendente",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Buscar Encomenda Pendente": {
+      "main": [
+        [
+          {
+            "node": "Tratar Resposta Encomenda",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Consultar_Encomenda": {
+      "main": [
+        [
+          {
+            "node": "Consultar_Encomenda1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Consultar_Encomenda1": {
+      "main": [
+        [
+          {
+            "node": "Consultar Encomenda Pendente",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Consultar Encomenda Pendente": {
+      "main": [
+        [
+          {
+            "node": "Formatar Mensagem Encomendas1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tratar Resposta Encomenda": {
+      "main": [
+        [
+          {
+            "node": "Confirmar ao Morador",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Confirmar ao Morador": {
+      "main": [
+        [
+          {
+            "node": "Registrar Evento Resposta",
+            "type": "main",
             "index": 0
           }
         ]
       ]
     }
   },
-  "active": false,
+  "active": true,
   "settings": {
     "executionOrder": "v1",
     "binaryMode": "separate"
   },
-  "versionId": "99d9ae5a-4f3a-4ea0-9509-49eba0aa404b",
+  "versionId": "2aa69acb-2db3-416e-9e38-95d49ecd51df",
   "meta": {
     "templateCredsSetupCompleted": true,
-    "instanceId": "8f5bdd7cf62844bb4d4c2312de292b038e91d0d30b159d0e5276929cda802364"
+    "instanceId": "0501a459e8c8a13e545bf2cc18b47d15725dd98523e0b004744d0a1e8d1c8f16"
   },
   "nodeGroups": [],
-  "id": "1QaDxJzkywCS0HJD",
+  "id": "F15rZZkCao8SQt41",
   "tags": []
 }
