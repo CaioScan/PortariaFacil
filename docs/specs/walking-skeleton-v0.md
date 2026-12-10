@@ -1,7 +1,7 @@
 # Walking skeleton v0 — chegada de encomenda persistida
 
 - Data: 10/12/2026. Tarefa: CP04-04 da [issue #9](https://github.com/CaioScan/PortariaFacil/issues/9).
-- **Status: recorte proposto para revisão de Caio/POD; não executado nem publicado por esta entrega.** Aprovar os ADRs técnicos não equivale a aprovar esta jornada.
+- **Status: recorte aprovado por Caio em 10/12/2026 nesta conversa.** API e persistência verificadas localmente com dados sintéticos na CP04-05. Navegação e publicação ainda não verificadas nesta etapa; sem aceite presumido dos demais integrantes.
 - Caio prepara contrato técnico; Renildo confirma valor/recorte; Aldenir apoia CI, ambiente e evidências. Não foram presumidas manifestações dos dois últimos.
 - Base: [processo e escopo, US02/US11/US12](../produto/processo-e-escopo.md), [C2](../../architecture/containers.c4) e [ADR de hospedagem](../adr/0006-hospedagem-e-publicacao.md). O documento descreve um recorte novo sobre implementação existente, não afirma que o código herdado nasceu desta spec.
 
@@ -11,7 +11,7 @@
 
 Login → selecionar morador ativo já cadastrado, identificado pela unidade completa → registrar chegada com descrição → observar estado pendente → recarregar → localizar a mesma referência → logout e recusa de acesso protegido.
 
-Escolha recomendada por ser pequena e ligada ao problema original, cruzar as três camadas e reaproveitar um caminho existente sem depender de canal de mensagens, infraestrutura Docker ou IA. Comparação: login sozinho não prova gravação de negócio; incluir cadastro, envio, retirada e chamados de uma vez transformaria o skeleton em um MVP maior. Isso é justificativa técnica do agente, ainda sujeita ao aceite do POD.
+Escolha recomendada por ser pequena e ligada ao problema original, cruzar as três camadas e reaproveitar um caminho existente sem depender de canal de mensagens, infraestrutura Docker ou IA. Comparação: login sozinho não prova gravação de negócio; incluir cadastro, envio, retirada e chamados de uma vez transformaria o skeleton em um MVP maior. O aceite técnico de Caio não substitui revisão independente.
 
 ## 2. Dentro e fora do recorte
 
@@ -27,7 +27,7 @@ US02 é coberta **parcialmente**: registro pendente, sem solicitação de aviso 
 
 ## 3. Pré-condições para teste posterior
 
-- Recorte aprovado e ambiente isolado autorizado, sem cadastros reais. A tarefa atual não cria ambiente, conta ou morador.
+- Recorte aprovado e ambiente isolado autorizado, sem cadastros reais. Na validação local, o teste cria suas próprias fixtures no schema temporário; isso não configura um ambiente hospedado.
 - Operador de teste ativo e condomínio vinculado pela configuração existente. Morador sintético ativo com bloco, andar e apartamento completos e identificáveis; não usar telefone de terceiro.
 - Instância de banco de teste e segredos no runtime apropriado. Não executar setup/seed no Worker nem testar uma base real para economizar preparação.
 - Build/CI, fonte GitHub, snapshot e fonte gerenciada do hosting conferidos antes de qualquer publicação. Não presumir que o site atual contém todos os commits locais.
@@ -69,4 +69,4 @@ Os links apontam implementação/testes anteriores, não PRs produzidas por esta
 4. Executar WS01–WS06 no ambiente de demonstração e confirmar persistência em nova consulta/sessão de navegação. Anexar data real, ambiente, referências sintéticas, resultados e falhas; não guardar tokens, cookies ou dados pessoais.
 5. Registrar limitações, versão anterior conhecida e procedimento de retorno; não tratar plano de rollback como ensaio realizado. Preservar dados sintéticos conforme política do ambiente, sem exclusão improvisada de base/volume.
 
-**Pronto quando:** jornada escolhida executável no ambiente publicado, persistência e recusas verificadas, evidências vinculadas ao artefato revisado, CI real e limites documentados. Hoje há somente definição e conferência estática do recorte. Nenhum checklist de produção, deploy, teste de usuário ou IA é marcado como concluído por este documento.
+**Pronto quando:** jornada escolhida executável no ambiente publicado, persistência e recusas verificadas, evidências vinculadas ao artefato revisado, CI real e limites documentados. O [diário da CP04-05](../diario/cp04-05-validacao-local.md) comprova somente a execução local de API e banco. Faltam navegação real, CI no commit revisado e publicação autorizada com validação no ambiente publicado.
