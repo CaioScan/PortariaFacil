@@ -3,7 +3,7 @@
 - Data: 10/12/2026.
 - Referência: CP03-05 da [issue #9](https://github.com/CaioScan/PortariaFacil/issues/9), sugestões do slide 53 e checkpoint 03 no slide 72 do material fornecido.
 - Responsável pelo registro: Caio, Tech Lead, com apoio do agente.
-- **Status: proposto, aguardando aprovação de Caio/POD.** A autorização para preparar o ADR não constitui aceite desta escolha nem revisão independente no GitHub.
+- **Status: aceito por Caio, Tech Lead, em 10/12/2026.** Evidência nesta conversa: "Aprovo o ADR e a escolha do Material Design 3." Não atribuir aceite aos demais integrantes ou ao professor nem confundir esta decisão com revisão independente no GitHub.
 - Escopo desta entrega: decisão documental e regra no [AGENTS.md](../../AGENTS.md). Nenhuma alteração visual, instalação ou publicação.
 
 ## 1. Contexto e critérios
@@ -56,13 +56,13 @@ Priorizar controles HTML nativos e classes compartilhadas. Não recriar widgets 
 
 ## 5. Aceite e validação futura
 
-1. Caio/POD registra aceite ou ajustes deste ADR e atualiza seu status com data real.
+1. Aceite de Caio registrado em 10/12/2026; outras manifestações do POD e revisão independente devem ser acrescentadas quando ocorrerem, sem presumir concordância coletiva.
 2. Uma tarefa posterior apresenta tokens e componentes-piloto de cadastro de morador e registro/retirada de encomenda, com diferenças de marca justificadas.
 3. Validar teclado, foco visível, labels, erros, contraste, zoom e uso em largura móvel; anexar evidências e corrigir problemas. Esta lista é critério futuro, não auditoria executada.
 4. Executar verificações e testes pertinentes, sem alterar contratos de API, permissões, dados ou integração de mensagens apenas por causa do tema.
 5. Realizar o teste do protótipo com pelo menos dois usuários reais exigido no checkpoint 03, com observações e consentimento apropriado. A existência deste ADR não cumpre essa atividade.
 
-CP03-05 está documentalmente preparada, **não encerrada como decisão aceita**. A adoção visual e os testes com usuários não foram executados nesta entrega.
+CP03-05 tem decisão registrada e aceita por Caio, com regra no AGENTS. A adoção visual, a revisão independente e os testes com usuários não foram executados nesta entrega; a decisão não encerra o checkpoint 03 como um todo.
 
 ## 6. Fontes consultadas
 
