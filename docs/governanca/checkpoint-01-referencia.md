@@ -1,6 +1,6 @@
 # GOV04 — referência proposta para checkpoint-01
 
-Data da análise: 10/12/2026. Estado: identificação técnica concluída; **escolha humana e criação/publicação da tag pendentes**.
+Data da análise: 10/12/2026. Estado: **referência confirmada por Caio e tag anotada criada/validada localmente; publicação remota pendente**. As seções de recomendação preservam a justificativa apresentada antes da confirmação.
 
 ## Recomendação para confirmação
 
@@ -48,4 +48,20 @@ O script verifica o SHA, ancestralidade da main, arquivos não vazios, tabela de
 4. Publicar somente a tag escolhida, sem force push e sem reescrever branches.
 5. Conferir o SHA remoto e registrar data, anotação e resultado no diário.
 
-Nesta etapa não foram criadas nem publicadas tags. GOV04 não está totalmente concluída até executar e comprovar essas ações após a confirmação.
+Na identificação inicial não foram criadas nem publicadas tags. A criação local posterior está registrada abaixo. GOV04 não está totalmente concluída enquanto a publicação e conferência remota estiverem pendentes.
+
+## Confirmação e criação local — 10/12/2026
+
+Caio confirmou explicitamente o commit `82c9a13` e autorizou criar, validar e registrar a tag antes de continuar.
+
+| Evidência | Resultado |
+| --- | --- |
+| Tag | `checkpoint-01`, anotada |
+| SHA do objeto tag | `93fb537970216e475639aab3e16880c239b8493b` |
+| Commit apontado | `82c9a137a2122f1b7f0f9e79e34f16b48d1f623f` |
+| Data efetiva de criação | `2026-12-10T11:51:37-03:00` |
+| Identidade Git | `CaioScan` |
+| Verificação | Tipo `tag`, destino exato e validador dos artefatos aprovados |
+| Publicação | Não executada; aguarda solicitação de push |
+
+A anotação identifica a recuperação tardia e esclarece que não comprova cumprimento do prazo original nem aprovação acadêmica. A ausência da tag local e remota foi conferida antes da criação; nenhuma tag existente foi sobrescrita. Não houve retroação de data, alteração do commit de referência ou reescrita de histórico.

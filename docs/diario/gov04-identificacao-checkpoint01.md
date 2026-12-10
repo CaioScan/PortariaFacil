@@ -17,3 +17,13 @@ Foi preparado e executado um verificador somente de leitura: cinco arquivos não
 Entrega local: documento de referência e script de conferência, neste commit exclusivo de GOV04. As demais preparações da issue #9 ficam fora dele.
 
 Nenhuma tag, push, merge, PR ou deploy foi executado. A identificação foi concluída; criação/publicação de `checkpoint-01` e confirmação do SHA por Caio continuam pendentes. Não houve aprovação acadêmica nem alteração retroativa de datas.
+
+## 10/12/2026 — confirmação e criação da tag local
+
+Após a entrega da identificação, Caio confirmou: "Confirmo o commit 82c9a13 para a tag checkpoint-01. Pode criar, validar e registrar no diário, depois me mostra antes de continuar."
+
+Antes da criação, foram confirmadas a ausência de `checkpoint-01` local/remota e a ausência de sobrescrita de data do committer no ambiente. O validador dos cinco artefatos, três papéis, seis seções do PRD e ancestralidade da main passou novamente.
+
+Foi criada a tag anotada local `checkpoint-01`, objeto `93fb537970216e475639aab3e16880c239b8493b`, apontando para `82c9a137a2122f1b7f0f9e79e34f16b48d1f623f`. Data real: `2026-12-10T11:51:37-03:00`; identidade Git: `CaioScan`. Tipo e destino foram conferidos após a criação. A anotação declara recuperação tardia, sem cumprimento retroativo do prazo ou aprovação acadêmica presumida.
+
+Entrega deste passo: tag local validada e registro versionado em commit separado, exclusivamente de GOV04. Não houve push, merge, PR, deploy ou avanço para a próxima pendência. GOV04 ainda depende da publicação e conferência remota quando autorizadas.
