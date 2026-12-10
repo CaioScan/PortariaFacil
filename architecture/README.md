@@ -39,7 +39,7 @@ Fontes oficiais consultadas em 10/12/2026: [especificação](https://likec4.dev/
 
 ## C2: containers e limites de execução (CP04-02)
 
-Fonte editável: [containers.c4](containers.c4), que estende os sistemas do C1. **Preparado para revisão de Caio**, sem aceite presumido. "Container" no C4 é uma unidade de execução ou armazenamento, não necessariamente um container Docker.
+Fonte editável: [containers.c4](containers.c4), que estende os sistemas do C1. **Aprovado por Caio em 10/12/2026**, nesta conversa: "Aprovo o C2." Não equivale a conferência de runtime por Aldenir ou revisão independente no GitHub. "Container" no C4 é uma unidade de execução ou armazenamento, não necessariamente um container Docker.
 
 | Vista | Unidades e fronteiras | Comunicação |
 | --- | --- | --- |
@@ -70,8 +70,12 @@ O banco lógico do painel é um único elemento reutilizado nas duas vistas, nã
 
 Os comandos de validação/visualização acima agora carregam ambos os arquivos `.c4`: duas vistas C1 e três C2. A CLI fixada valida referências e sintaxe; o modelo calculado é conferido para isolamento entre variantes e ausência de ligações fictícias. Validade da DSL não substitui testes de runtime, inspeção visual ou revisão humana. Orientação oficial complementar: [extensão de modelos](https://likec4.dev/dsl/extend/) e [seleção das vistas](https://likec4.dev/dsl/views/predicates/).
 
+## Decisões técnicas relacionadas (CP04-03)
+
+As propostas de [canal WhatsApp](../docs/adr/0003-canal-whatsapp.md), [IA assistiva](../docs/adr/0004-ia-assistiva-chamados.md), [PostgreSQL e isolamento](../docs/adr/0005-postgresql-e-isolamento.md) e [hospedagem](../docs/adr/0006-hospedagem-e-publicacao.md) documentam alternativas, recomendações e condições para evoluir este modelo. Aguardam aceite próprio; aprovar C1/C2 não aprova implicitamente todos os ADRs nem altera a topologia em execução.
+
 ## Próximas entregas, não executadas aqui
 
-- CP04-03: ADRs técnicos com alternativas, consequências e aceite.
+- CP04-03: revisão e aceite dos ADRs técnicos propostos; conferir decisões ainda condicionadas à evidência.
 - Walking skeleton: escolher jornada, validar no ambiente publicado e ligar evidências de CI/deploy ao mesmo commit.
 - CP03-07: tag do checkpoint 03 continua condicionada às evidências de usuários, revisão e autorização; não foi criada para liberar este trabalho.
