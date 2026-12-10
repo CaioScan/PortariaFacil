@@ -72,10 +72,14 @@ Os comandos de validação/visualização acima agora carregam ambos os arquivos
 
 ## Decisões técnicas relacionadas (CP04-03)
 
-As propostas de [canal WhatsApp](../docs/adr/0003-canal-whatsapp.md), [IA assistiva](../docs/adr/0004-ia-assistiva-chamados.md), [PostgreSQL e isolamento](../docs/adr/0005-postgresql-e-isolamento.md) e [hospedagem](../docs/adr/0006-hospedagem-e-publicacao.md) documentam alternativas, recomendações e condições para evoluir este modelo. Aguardam aceite próprio; aprovar C1/C2 não aprova implicitamente todos os ADRs nem altera a topologia em execução.
+As decisões de [canal WhatsApp](../docs/adr/0003-canal-whatsapp.md), [IA assistiva](../docs/adr/0004-ia-assistiva-chamados.md), [PostgreSQL e isolamento](../docs/adr/0005-postgresql-e-isolamento.md) e [hospedagem](../docs/adr/0006-hospedagem-e-publicacao.md) foram aceitas por Caio em 10/12/2026, após a entrega separada de CP04-03. Documentam alternativas, recomendações e condições para evolução; esse aceite não altera a topologia em execução nem substitui validação operacional.
+
+## Jornada candidata ao walking skeleton (CP04-04)
+
+[Recorte e contrato de verificação](../docs/specs/walking-skeleton-v0.md): login de operador → seleção de morador de teste já cadastrado → registro de chegada pendente → recarregamento com persistência → logout. Proposta aguardando revisão específica, sem promessa de WhatsApp/IA, retirada ou MVP completo. A jornada atravessa navegador, API e banco lógico nas variantes local/hospedada do C2; somente execução posterior poderá comprovar o caminho no ambiente publicado.
 
 ## Próximas entregas, não executadas aqui
 
-- CP04-03: revisão e aceite dos ADRs técnicos propostos; conferir decisões ainda condicionadas à evidência.
-- Walking skeleton: escolher jornada, validar no ambiente publicado e ligar evidências de CI/deploy ao mesmo commit.
+- CP04-03: acompanhar condições de implementação dos ADRs aceitos, sem presumir confirmação operacional.
+- CP04-04/05: aprovar a jornada proposta, validar no ambiente publicado e ligar evidências de CI/deploy ao mesmo commit.
 - CP03-07: tag do checkpoint 03 continua condicionada às evidências de usuários, revisão e autorização; não foi criada para liberar este trabalho.

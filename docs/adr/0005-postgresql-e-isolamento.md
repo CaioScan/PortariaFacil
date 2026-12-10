@@ -2,7 +2,7 @@
 
 - Data: 10/12/2026. Tarefa: CP04-03 da [issue #9](https://github.com/CaioScan/PortariaFacil/issues/9).
 - Responsável pelo registro: Caio, com apoio do agente; conferência operacional futura por Aldenir e validação da origem/uso dos dados com Renildo/POD.
-- **Status: proposto, aguardando aceite de Caio/POD.** Sem migração, seed, consulta ou alteração de banco nesta entrega.
+- **Status: aceito por Caio, Tech Lead, em 10/12/2026.** Evidência nesta conversa: "Aprovo os ADRs técnicos." Não atribuir aceite aos demais integrantes ou ao professor. Sem migração, seed, consulta ou alteração de banco nesta entrega.
 
 ## Contexto e evidências
 

@@ -2,7 +2,7 @@
 
 - Data: 10/12/2026. Tarefa: CP04-03 da [issue #9](https://github.com/CaioScan/PortariaFacil/issues/9).
 - Responsável pelo registro: Caio, Tech Lead, com apoio do agente; validação operacional futura com Aldenir e validação do fluxo com Renildo.
-- **Status: proposto, aguardando aceite de Caio/POD.** Não autoriza ativação, envio, contratação, publicação ou exposição de Docker.
+- **Status: aceito por Caio, Tech Lead, em 10/12/2026.** Evidência nesta conversa: "Aprovo os ADRs técnicos." Não atribuir aceite aos demais integrantes ou ao professor. Não autoriza ativação, envio, contratação, publicação ou exposição de Docker.
 
 ## Contexto e evidências
 
@@ -31,7 +31,7 @@ Antes de implementar envio, definir contrato de evento com identificador da enco
 
 ## Critérios para aceite e implementação
 
-Caio/POD deve aceitar este recorte; Renildo deve confirmar conteúdo e destinatários do fluxo. Aldenir deve comprovar provisionamento de Redis ou alternativa, callback correto, autenticação e ambiente isolado. Em tarefa posterior, testar falha, duplicação, reenvio e evento de entrega, com evidências sem segredos. Nenhuma dessas validações ocorreu nesta entrega.
+Aceite técnico de Caio registrado; Renildo ainda deve confirmar conteúdo e destinatários do fluxo. Aldenir deve comprovar provisionamento de Redis ou alternativa, callback correto, autenticação e ambiente isolado. Em tarefa posterior, testar falha, duplicação, reenvio e evento de entrega, com evidências sem segredos. Nenhuma dessas validações operacionais ocorreu nesta entrega.
 
 ## Fontes
 
