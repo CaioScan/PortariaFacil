@@ -1,0 +1,66 @@
+specification {
+  element pessoa {
+    style {
+      shape person
+    }
+  }
+  element sistema
+  element externo {
+    style {
+      color gray
+    }
+  }
+}
+
+model {
+  porteiro = pessoa 'Porteiro / operador autorizado' {
+    description 'Persona que registra chegada e retirada. O painel usa contas existentes de administrador ou sindico; nao ha perfil tecnico exclusivo de porteiro.'
+  }
+  sindico = pessoa 'Sindico / administrador' {
+    description 'Opera cadastros, encomendas e chamados conforme permissoes. Somente administrador gerencia contas de sindicos.'
+  }
+  morador = pessoa 'Morador' {
+    description 'Destinatario da encomenda e solicitante do chamado. Sem acesso direto autenticado de morador comprovado no painel atual; canal WhatsApp e planejado.'
+  }
+  portariaAtual = sistema 'Portaria Facil - painel existente' {
+    description 'Fronteira do produto: cadastros, importacao, encomendas, retirada e chamados. Implementacoes local e hospedada documentadas no repositorio; nao e auditoria de disponibilidade online.'
+  }
+  portariaPlanejada = sistema 'Portaria Facil - contexto alvo proposto' {
+    description 'Evolucao do mesmo produto, nao um segundo sistema em operacao. Inclui automacao local em estudo; ligacao segura ao painel e confirmacao humana ainda precisam ser implementadas e validadas.'
+  }
+  neon = externo 'Plataforma PostgreSQL Neon' {
+    description 'Servico gerenciado externo ao produto. Guarda cadastros, registros e sessoes. O banco logico e seus consumidores serao detalhados no C2.'
+  }
+  whatsapp = externo 'Canal WhatsApp - planejado' {
+    description 'Canal externo para avisos e relatos. WAHA e n8n pertencem ao estudo de integracao e nao comprovam envio pelo painel publicado.'
+  }
+  provedorIa = externo 'Provedor de IA - a decidir' {
+    description 'Servico externo proposto para sugerir resumo e categoria de relatos, sujeito a confirmacao humana e eval. Modelo/provedor nao selecionado neste C1.'
+  }
+
+  porteiro -> portariaAtual 'Registra encomenda e retirada pela web com conta autorizada'
+  sindico -> portariaAtual 'Gerencia cadastros e chamados pela web conforme permissoes'
+  portariaAtual -> neon 'Le e grava registros; PostgreSQL/TLS local ou driver serverless na adaptacao hospedada'
+
+  porteiro -> portariaPlanejada 'Planejado: confere dados e registra recebimento/retirada'
+  sindico -> portariaPlanejada 'Planejado: revisa sugestoes e acompanha chamados'
+  morador -> whatsapp 'Planejado: recebe avisos e envia relatos'
+  whatsapp -> portariaPlanejada 'Planejado: troca de mensagens via automacao; sem ligacao online comprovada'
+  portariaPlanejada -> neon 'Planejado: preserva persistencia e autorizacao do produto'
+  portariaPlanejada -> provedorIa 'Planejado: solicita sugestao de triagem; nao autoriza gravacao automatica'
+}
+
+views {
+  view index {
+    title 'C1 - painel existente (base documental)'
+    description 'CP04-01. Morador aparece como interessado, sem seta de acesso direto ao painel. Nenhuma seta implica teste de producao nesta entrega.'
+    include porteiro, sindico, morador, portariaAtual, neon
+    autoLayout LeftRight
+  }
+  view contextoAlvo {
+    title 'C1 - contexto alvo proposto (nao operacional)'
+    description 'CP04-01. Visao separada da base existente. Automacao, IA e WhatsApp dependem de decisoes, seguranca e testes ponta a ponta.'
+    include porteiro, sindico, morador, portariaPlanejada, neon, whatsapp, provedorIa
+    autoLayout LeftRight
+  }
+}
