@@ -45,7 +45,11 @@ test('PostgreSQL: cadastros, retirada, sessões e isolamento de condomínios', {
     assert.match(result.cookie, /HttpOnly/);
     assert.match(result.cookie, /SameSite=Strict/);
     const auth = { cookie: result.cookie.split(';')[0] };
-    auth.csrf = (await call('/api/me', { auth })).value.csrf_token;
+    const session = await call('/api/me', { auth });
+    assert.equal(session.status, 200);
+    assert.equal(session.value.email, address);
+    assert.ok(session.value.csrf_token);
+    auth.csrf = session.value.csrf_token;
     return auth;
   };
   const admin = await login('admin@example.test');
@@ -94,6 +98,9 @@ test('PostgreSQL: cadastros, retirada, sessões e isolamento de condomínios', {
     assert.equal((await db.pool.query(`SELECT cargo FROM ${schema}.responsaveis WHERE id=$1`,[manager.id])).rows[0].cargo,'SINDICO');
   });
   await t.test('registra encomenda e protege histórico', async () => {
+    const residents = await call('/api/residents', { auth: managerAuth });
+    assert.equal(residents.status, 200);
+    assert.ok(residents.value.some(candidate => candidate.id === resident.id));
     const result = await call('/api/deliveries', { method: 'POST', auth: managerAuth, data: { residentId: resident.id, description: 'Caixa de teste', carrier: 'Teste', trackingCode: 'TESTE-001' } });
     assert.equal(result.status, 201);
     delivery = result.value;
@@ -103,6 +110,34 @@ test('PostgreSQL: cadastros, retirada, sessões e isolamento de condomínios', {
     assert.equal((await call(`/api/residents/${resident.id}`, { method: 'DELETE', auth: admin })).status, 409);
     assert.equal((await call(`/api/managers/${manager.id}`, { method: 'DELETE', auth: admin })).status, 409);
     assert.equal((await call('/api/dashboard', { auth: admin })).value.pending, 1);
+  });
+  await t.test('skeleton: nova sessão reencontra a chegada; recusas não gravam', async () => {
+    const freshAuth = await login('admin@example.test');
+    const list = () => call('/api/deliveries', { auth: freshAuth });
+    const initial = await list();
+    assert.equal(initial.status, 200);
+    assert.equal(initial.value.length, 1);
+    const [persisted] = initial.value;
+    assert.equal(persisted.id, delivery.id);
+    assert.ok(delivery.protocolo);
+    assert.equal(persisted.reference, delivery.protocolo);
+    assert.equal(persisted.status, 'pending');
+    assert.equal(persisted.source_status, 'AGUARDANDO_RETIRADA');
+    assert.equal(persisted.unit_label, delivery.unit_label);
+
+    const valid = { residentId: resident.id, description: 'Caixa sintética' };
+    const submit = (data, headers) => call('/api/deliveries', { method: 'POST', auth: freshAuth, data, headers });
+    const missingResident = Buffer.from(JSON.stringify(['TESTE', '99', '999'])).toString('base64url');
+    assert.equal((await submit({ ...valid, description: '' })).status, 400);
+    assert.equal((await submit({ ...valid, residentId: missingResident })).status, 404);
+    assert.equal((await submit(valid, { 'X-CSRF-Token': '' })).status, 403);
+    assert.equal((await submit(valid, { 'X-CSRF-Token': 'token-invalido' })).status, 403);
+    const after = await list();
+    assert.equal(after.status, 200);
+    assert.deepEqual(after.value.map(item => item.id), [delivery.id]);
+    assert.equal((await call('/api/logout', { method: 'POST', auth: freshAuth })).status, 200);
+    assert.equal((await call('/api/me', { auth: freshAuth })).status, 401);
+    assert.equal((await list()).status, 401);
   });
   await t.test('retirada exige recebedor e não pode ocorrer duas vezes', async () => {
     assert.equal((await call(`/api/deliveries/${delivery.id}/finalize`, { method: 'POST', auth: admin, data: { receivedBy: '' } })).status, 400);

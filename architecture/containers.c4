@@ -1,0 +1,97 @@
+specification {
+  element aplicacao
+  element armazenamento {
+    style {
+      shape storage
+    }
+  }
+}
+
+model {
+  extend portariaAtual {
+    navegadorLocal = aplicacao 'Interface no navegador - local' {
+      technology 'HTML / CSS / JavaScript'
+      description 'Assets de web/public. Executa no navegador do operador; usa fetch e atualizacao periodica, sem React ou aplicativo de morador.'
+    }
+    servidorLocal = aplicacao 'Servidor web e API - local' {
+      technology 'Node.js 24 / HTTP nativo / pg'
+      description 'web/server.mjs serve assets e API no mesmo processo. Login, permissoes, CSRF, importacao e regras operacionais. Loopback 127.0.0.1:4180 por padrao.'
+    }
+    navegadorSites = aplicacao 'Interface no navegador - hospedada' {
+      technology 'HTML / CSS / JavaScript'
+      description 'Variante dos assets do snapshot hosting/gpt-sites. Executa no navegador; nao e servico Docker no GPT Sites.'
+    }
+    workerSites = aplicacao 'Assets e API - GPT Sites Worker' {
+      technology 'Worker ES module / Neon serverless'
+      description 'Snapshot worker/index.mjs adapta request/response e usa o handler existente. Serve assets e API no mesmo Worker, nao encaminha chamadas a um Node local. Snapshot nao comprova versao atualmente publicada.'
+    }
+    dadosPainel = armazenamento 'Banco logico do painel - Neon' {
+      technology 'PostgreSQL gerenciado'
+      description 'Tabelas public de moradores, responsaveis, encomendas e chamados; schema auxiliar de sessoes, permissoes e operacao. Mesma responsabilidade logica nas duas variantes; instancia efetiva depende da configuracao privada.'
+    }
+  }
+
+  extend portariaPlanejada {
+    n8nEstudo = aplicacao 'n8n - estudo local versionado' {
+      technology 'n8n / Docker / workflow inativo'
+      description 'Export da main configura Gemini, PostgreSQL, WAHA e memoria Redis. Implementacao em estudo, sem ativacao ou execucao ponta a ponta comprovadas nesta entrega.'
+    }
+    wahaEstudo = aplicacao 'WAHA - estudo local versionado' {
+      technology 'WAHA / Docker'
+      description 'Compose publica apenas loopback 127.0.0.1:3000. Sessao WhatsApp e credenciais exigem configuracao privada. Integracao nao oficial; nao equivale a Cloud API.'
+    }
+    postgresN8n = armazenamento 'PostgreSQL interno do n8n' {
+      technology 'PostgreSQL 16 / Docker / volume pgdata'
+      description 'DB_TYPE postgresdb no Compose. Guarda dados internos da ferramenta; nao comprova que as credenciais dos nos de negocio usem este banco ou o Neon.'
+    }
+    redisMemoria = armazenamento 'Redis de memoria - dependencia pendente' {
+      technology 'Redis / alvo a configurar'
+      description 'Exigido por dois nos de memoria no export. Nao ha servico Redis declarado no Compose schedule_n8n da main; nao afirmar processo disponivel, endereco, autenticacao ou persistencia verificados.'
+    }
+    dadosWorkflow = armazenamento 'PostgreSQL de negocio do workflow - alvo pendente' {
+      technology 'PostgreSQL / credencial n8n'
+      description 'Consultas de moradores, encomendas e chamados usam credenciais externas ao export. Sem consultar segredos, nao se comprova banco/schema compartilhado com o painel nem com o PostgreSQL interno do n8n.'
+    }
+  }
+
+  porteiro -> portariaAtual.navegadorLocal 'Opera painel local com conta autorizada'
+  sindico -> portariaAtual.navegadorLocal 'Opera conforme permissoes'
+  portariaAtual.navegadorLocal -> portariaAtual.servidorLocal 'HTTP mesma origem: assets, JSON /api e upload; cookie de sessao e CSRF nas mutacoes'
+  portariaAtual.servidorLocal -> portariaAtual.dadosPainel 'SQL via pg sobre PostgreSQL/TLS; validacao de certificado'
+
+  porteiro -> portariaAtual.navegadorSites 'Opera variante hospedada com conta autorizada'
+  sindico -> portariaAtual.navegadorSites 'Opera conforme permissoes'
+  portariaAtual.navegadorSites -> portariaAtual.workerSites 'HTTPS mesma origem: assets, JSON /api e upload; sessao e CSRF'
+  portariaAtual.workerSites -> portariaAtual.dadosPainel 'SQL via @neondatabase/serverless: HTTPS/fetch e WebSocket para conexoes/transacoes'
+
+  portariaPlanejada.n8nEstudo -> portariaPlanejada.postgresN8n 'Configurado: PostgreSQL/TCP postgres:5432 para dados internos do n8n'
+  portariaPlanejada.n8nEstudo -> portariaPlanejada.wahaEstudo 'Configurado: API HTTP na rede Docker; autenticacao e credenciais exigem validacao operacional'
+  portariaPlanejada.wahaEstudo -> portariaPlanejada.n8nEstudo 'Configurado: callback HTTP; URL base no Compose, rota do webhook precisa ser conferida'
+  portariaPlanejada.n8nEstudo -> portariaPlanejada.redisMemoria 'Requerido: protocolo Redis; endpoint, acesso e provisionamento pendentes'
+  portariaPlanejada.n8nEstudo -> portariaPlanejada.dadosWorkflow 'Configurado: SQL nos nos PostgreSQL; destino e TLS dependem da credencial privada'
+  portariaPlanejada.n8nEstudo -> provedorIa 'Configurado no export: nos Google Gemini; HTTPS externo, credenciais e eval nao validados'
+  whatsapp -> portariaPlanejada.wahaEstudo 'Em estudo: eventos recebidos pelo cliente WhatsApp; sessao nao validada aqui'
+}
+
+views {
+  view containersLocal {
+    title 'C2 - painel local (estrutura do checkout)'
+    description 'Navegador e processo Node distintos. Banco logico em servico Neon externo a maquina. Sem automacao ou Worker nesta variante.'
+    include porteiro, sindico, portariaAtual.navegadorLocal, portariaAtual.servidorLocal, portariaAtual.dadosPainel
+    autoLayout LeftRight
+  }
+  view containersHospedado {
+    title 'C2 - variante hospedada (snapshot, nao auditoria de producao)'
+    description 'Navegador, Worker no GPT Sites e banco logico em Neon. Sem servidor Node ou Docker local nesta variante.'
+    include porteiro, sindico, portariaAtual.navegadorSites, portariaAtual.workerSites, portariaAtual.dadosPainel
+    autoLayout LeftRight
+  }
+  view containersAutomacao {
+    title 'C2 - automacao em estudo (nao integrada ao painel)'
+    description 'Main versionada: n8n, WAHA e PostgreSQL interno no Compose; Redis requerido mas ausente desse Compose; banco de negocio a conferir. Sem seta para o painel local/hospedado.'
+    include portariaPlanejada.n8nEstudo, portariaPlanejada.wahaEstudo, portariaPlanejada.postgresN8n, portariaPlanejada.redisMemoria, portariaPlanejada.dadosWorkflow, whatsapp, provedorIa
+    exclude whatsapp -> portariaPlanejada
+    include whatsapp -> portariaPlanejada.wahaEstudo
+    autoLayout LeftRight
+  }
+}

@@ -2,6 +2,8 @@
 
 Protótipos HTML fornecidos pelo proponente para discussão da experiência. O nome CondoBot e o conteúdo dos arquivos foram preservados; os nomes dos arquivos foram simplificados para facilitar os links.
 
+Veja o [mapa de origem e rastreabilidade US01–US12](RASTREABILIDADE.md), preparado em CP03-01. Ele separa referência herdada, simulação, painel operacional e lacunas; não comprova geração nova a partir das histórias nem testes com usuários reais.
+
 | Demo | Arquivo | Experiência |
 | --- | --- | --- |
 | Painel do síndico | [painel-sindico.html](painel-sindico.html) | Chamados, encomendas, reservas, avisos, métricas e mural. |
