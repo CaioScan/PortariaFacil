@@ -1,6 +1,6 @@
 # GOV04 — referência proposta para checkpoint-01
 
-Data da análise: 10/12/2026. Estado: **referência confirmada por Caio e tag anotada criada/validada localmente; publicação remota pendente**. As seções de recomendação preservam a justificativa apresentada antes da confirmação.
+Data da análise: 10/12/2026. Estado: **referência confirmada por Caio e tag anotada criada, publicada e validada no GitHub**. GOV04 concluída tecnicamente; isso não representa aprovação acadêmica ou cumprimento retroativo do prazo. As seções de recomendação preservam a justificativa apresentada antes da confirmação.
 
 ## Recomendação para confirmação
 
@@ -48,7 +48,7 @@ O script verifica o SHA, ancestralidade da main, arquivos não vazios, tabela de
 4. Publicar somente a tag escolhida, sem force push e sem reescrever branches.
 5. Conferir o SHA remoto e registrar data, anotação e resultado no diário.
 
-Na identificação inicial não foram criadas nem publicadas tags. A criação local posterior está registrada abaixo. GOV04 não está totalmente concluída enquanto a publicação e conferência remota estiverem pendentes.
+Na identificação inicial não foram criadas nem publicadas tags. A criação local e a publicação posteriores estão registradas abaixo, com as respectivas autorizações.
 
 ## Confirmação e criação local — 10/12/2026
 
@@ -65,3 +65,15 @@ Caio confirmou explicitamente o commit `82c9a13` e autorizou criar, validar e re
 | Publicação | Não executada; aguarda solicitação de push |
 
 A anotação identifica a recuperação tardia e esclarece que não comprova cumprimento do prazo original nem aprovação acadêmica. A ausência da tag local e remota foi conferida antes da criação; nenhuma tag existente foi sobrescrita. Não houve retroação de data, alteração do commit de referência ou reescrita de histórico.
+
+## Publicação e conferência remota — 10/12/2026
+
+Caio autorizou explicitamente o push da tag. Foi publicado exclusivamente `refs/tags/checkpoint-01`, sem push de branches, force push ou merge.
+
+- Tag no GitHub: https://github.com/CaioScan/PortariaFacil/tree/checkpoint-01
+- Conferência concluída em `2026-12-10T11:54:11-03:00`; horário da consulta, não um timestamp de publicação fornecido pelo GitHub.
+- Objeto remoto da tag: `93fb537970216e475639aab3e16880c239b8493b`.
+- Destino remoto desreferenciado: `82c9a137a2122f1b7f0f9e79e34f16b48d1f623f`.
+- Ambos coincidem com a tag anotada local e com a referência confirmada por Caio, segundo `git ls-remote --tags`.
+
+A tabela anterior registra o estado no momento da criação local; a pendência de publicação nela indicada foi resolvida nesta etapa. Os registros desta publicação são entregues em commit local separado; a autorização desta ação não incluiu publicar commits ou avançar a próxima pendência.

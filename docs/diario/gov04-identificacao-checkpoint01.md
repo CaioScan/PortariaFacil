@@ -27,3 +27,15 @@ Antes da criação, foram confirmadas a ausência de `checkpoint-01` local/remot
 Foi criada a tag anotada local `checkpoint-01`, objeto `93fb537970216e475639aab3e16880c239b8493b`, apontando para `82c9a137a2122f1b7f0f9e79e34f16b48d1f623f`. Data real: `2026-12-10T11:51:37-03:00`; identidade Git: `CaioScan`. Tipo e destino foram conferidos após a criação. A anotação declara recuperação tardia, sem cumprimento retroativo do prazo ou aprovação acadêmica presumida.
 
 Entrega deste passo: tag local validada e registro versionado em commit separado, exclusivamente de GOV04. Não houve push, merge, PR, deploy ou avanço para a próxima pendência. GOV04 ainda depende da publicação e conferência remota quando autorizadas.
+
+## 10/12/2026 — publicação autorizada da tag
+
+Caio solicitou: "Pode fazer o push da tag checkpoint-01 para o GitHub, validar e registrar no diário. Depois me mostra antes de continuar."
+
+O agente conferiu novamente os identificadores locais e a ausência da tag remota, então publicou somente `refs/tags/checkpoint-01`, sem sobrescrita ou force push. Não foram enviados commits de branches.
+
+Conferência remota concluída em `2026-12-10T11:54:11-03:00`: `git ls-remote --tags` retornou o objeto anotado `93fb537970216e475639aab3e16880c239b8493b` e o destino desreferenciado `82c9a137a2122f1b7f0f9e79e34f16b48d1f623f`, ambos iguais à referência local. O horário é da validação, não um campo de publicação fornecido pelo GitHub.
+
+Evidência pública: https://github.com/CaioScan/PortariaFacil/tree/checkpoint-01
+
+GOV04 concluída tecnicamente: identificação, confirmação de Caio, tag anotada com data real e publicação remota conferida. Não é aprovação acadêmica nem comprovação de prazo original. O diário e o documento de referência foram atualizados em commit local exclusivo desta ação. Não houve merge, deploy, push de branch ou avanço para outra pendência.
