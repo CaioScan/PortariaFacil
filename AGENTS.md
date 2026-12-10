@@ -43,7 +43,7 @@ Não adicionar serviço pago, dependência relevante, trocar stack, modelo de IA
 - Consultar PRD e histórias aprovadas antes de implementar. Distinguir propostas, implementação existente e critérios efetivamente validados.
 - Manter rastreabilidade história → spec → PR → teste/eval. Specs devem ter resultados verificáveis em Dado/Quando/Então.
 - Preservar a origem das telas/código herdados. Não apresentar uma demo como funcionalidade integrada nem associar retrospectivamente código antigo a uma spec nova como se tivesse nascido dela.
-- Design system ainda requer ADR aceito: Positivus é referência visual, não comprovação de adoção de shadcn/ui, Material Design 3 ou Carbon. Antes do aceite, preservar o visual existente e evitar redesign não solicitado; após o aceite, registrar a escolha e seguir suas regras.
+- A proposta de design system está no [ADR 0002](docs/adr/0002-design-system.md): Material Design 3 como referência de padrões, com HTML/CSS/JavaScript existentes, sem migração para React/MUI. Ainda aguarda aceite; não declarar adoção concluída. Antes do aceite, preservar o visual e reutilizar controles/classes existentes. Depois do aceite, seguir os tokens, estados e critérios de componentes do ADR, sem inventar estilos por tela; exceções exigem justificativa e revisão. Positivus continua referência de marca, não um design system adotado.
 - Modelar C1/C2 em LikeC4, distinguindo atual e planejado; representar tecnologias, comunicação e serviços realmente em execução. Mermaid, índices de pasta e imagens isoladas não substituem o modelo exigido.
 - No PDF fornecido, os checkpoints 01–03 estão no slide 72 e 04–06 no 73. Conferir a numeração do material e não repetir referências da issue sem verificar.
 
