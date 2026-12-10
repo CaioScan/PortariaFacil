@@ -1,7 +1,7 @@
 # Walking skeleton v0 — chegada de encomenda persistida
 
 - Data: 10/12/2026. Tarefa: CP04-04 da [issue #9](https://github.com/CaioScan/PortariaFacil/issues/9).
-- **Status: recorte aprovado por Caio em 10/12/2026 nesta conversa.** API, persistência e navegação no Edge verificadas localmente com dados sintéticos na CP04-05. Ambiente hospedado ainda não validado; sem aceite presumido dos demais integrantes.
+- **Status: recorte aprovado por Caio em 10/12/2026 nesta conversa.** Validações locais concluídas e jornada mínima observada na versão hospedada existente, com dados sintéticos. Sem aceite presumido dos demais integrantes.
 - Caio prepara contrato técnico; Renildo confirma valor/recorte; Aldenir apoia CI, ambiente e evidências. Não foram presumidas manifestações dos dois últimos.
 - Base: [processo e escopo, US02/US11/US12](../produto/processo-e-escopo.md), [C2](../../architecture/containers.c4) e [ADR de hospedagem](../adr/0006-hospedagem-e-publicacao.md). O documento descreve um recorte novo sobre implementação existente, não afirma que o código herdado nasceu desta spec.
 
@@ -69,4 +69,4 @@ Os links apontam implementação/testes anteriores, não PRs produzidas por esta
 4. Executar WS01–WS06 no ambiente de demonstração e confirmar persistência em nova consulta/sessão de navegação. Anexar data real, ambiente, referências sintéticas, resultados e falhas; não guardar tokens, cookies ou dados pessoais.
 5. Registrar limitações, versão anterior conhecida e procedimento de retorno; não tratar plano de rollback como ensaio realizado. Preservar dados sintéticos conforme política do ambiente, sem exclusão improvisada de base/volume.
 
-**Pronto quando:** jornada escolhida executável no ambiente publicado, persistência e recusas verificadas, evidências vinculadas ao artefato revisado, CI real e limites documentados. A [validação da API e banco](../diario/cp04-05-validacao-local.md) e o [teste no navegador](../diario/cp04-05-validacao-navegador.md) são evidências locais complementares. Ainda faltam CI no commit revisado, publicação autorizada e validação no ambiente publicado.
+**Pronto quando:** jornada escolhida executável no ambiente publicado, persistência e recusas verificadas, evidências vinculadas ao artefato revisado, CI real e limites documentados. A [validação da API e banco](../diario/cp04-05-validacao-local.md), o [teste local no navegador](../diario/cp04-05-validacao-navegador.md) e o [ensaio online da versão existente](../diario/cp04-05-validacao-online.md) são evidências complementares. Ainda faltam CI e revisão independente no commit-alvo e a vinculação desse commit à versão hospedada.
