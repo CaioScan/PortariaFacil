@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Central de testes — Portaria Fácil</title>
+  <link rel="stylesheet" href="/testes.css"><script src="/testes.js" defer></script>
+</head>
+<body>
+  <header><a href="/">Portaria Fácil</a><nav aria-label="Acessos"><a href="/">Painel</a><a href="/swagger">Swagger</a></nav></header>
+  <main>
+    <p class="eyebrow">AMBIENTE ONLINE · DADOS DE TESTE</p><h1>Um lugar para testar<br>o que já está pronto.</h1>
+    <p class="intro">Cadastro de moradores, síndicos, encomendas e chamados com PostgreSQL. Confira a API e baixe o fluxo n8n corrigido, sem confundir publicação web com execução do Docker.</p>
+    <section class="release"><h2>Referência histórica</h2><p>Referência: <a href="https://github.com/CaioScan/PortariaFacil/commit/56278d03ab5e80ac4da8447b05ea6f2c2bad21d6">main · 56278d0</a>, após merge da PR #8. Esta é a referência do pacote n8n, não o commit da versão hospedada.</p></section>
+    <div class="grid">
+      <section><span class="badge ready">Disponível no site</span><h2>Painel e API</h2><p>Login, moradores, unidades, síndicos, importação CSV/XLSX, recebimento e retirada de encomendas, abertura e acompanhamento de chamados.</p><div class="actions"><a class="button" href="/">Abrir painel</a><a href="/swagger">Explorar API</a></div><button id="check" type="button">Verificar minha sessão e conexão</button><p id="connection" role="status" aria-live="polite">Nenhuma verificação executada.</p></section>
+      <section><span class="badge pending">Depende do Docker</span><h2>WhatsApp e IA</h2><p>n8n, WAHA e Redis continuam no seu Docker. O site não acessa os serviços em localhost, não hospeda contêineres e não dispara WhatsApp por cadastrar encomendas.</p><p>O workflow corrigido está disponível para importar, mas permanece inativo. Configure credenciais novas no n8n e teste no Docker. Não exponha portas ou webhooks sem autenticação.</p><a href="/downloads/README-n8n.md">Ler configuração do n8n</a></section>
+    </div>
+    <section><h2>Roteiro de teste do painel</h2><p>Use registros fictícios e identificáveis como teste. As gravações não são uma simulação: persistem no banco conectado.</p><ol><li>Faça login e confira os totais do condomínio.</li><li>Cadastre uma unidade e um morador de teste sem autorização para receber avisos.</li><li>Importe uma planilha pequena, revise a prévia e só então confirme.</li><li>Registre uma encomenda e confira que está pendente. Finalize com o nome de quem retirou; não deve ser possível retirar duas vezes.</li><li>Abra um chamado. Atribua um responsável e informe a solução antes de concluir. Confira o histórico.</li><li>Saia do sistema. A API deve recusar acesso aos dados sem sessão.</li></ol></section>
+    <section><h2>Pacote n8n da PR #8</h2><p>Arquivos de configuração para o Docker, não serviços executados no GPT Sites. O export não contém valores de senhas, IDs de credenciais ou dados de execução fixados.</p><ul class="downloads"><li><a href="/downloads/assistent_service_n8n.json" download>Workflow corrigido (.json)</a></li><li><a href="/downloads/docker-compose.yml" download>Docker Compose local (.yml)</a></li><li><a href="/downloads/schema_assistent_n8n.sql" download>Schema PostgreSQL (.sql)</a></li><li><a href="/downloads/.env.example" download>Modelo de variáveis, sem senhas</a></li><li><a href="/downloads/README-n8n.md" download>Instruções de configuração</a></li></ul><p class="warning">As credenciais antigas foram expostas e precisam ser trocadas nos serviços. A limpeza do Git não as revoga. O envio por WhatsApp e a IA só poderão ser validados após configurar e executar o ambiente n8n/WAHA.</p></section>
+  </main><footer>Portaria Fácil · Testes com limites explícitos</footer>
+</body>
+</html>

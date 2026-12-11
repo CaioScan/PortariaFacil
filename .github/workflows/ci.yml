@@ -37,5 +37,5 @@ jobs:
       - name: Instalar dependências do GPT Sites
         run: npm ci
         working-directory: hosting/gpt-sites
-      - run: npm run check && npm run build
+      - run: npm run check && npm run build && npm test
         working-directory: hosting/gpt-sites
