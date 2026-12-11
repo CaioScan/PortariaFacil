@@ -3,6 +3,7 @@ dist/
 .wrangler/
 .env
 .env.*
+!release/.env.example
 .dev.vars
 test-results/
 *.log
