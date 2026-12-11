@@ -1,0 +1,9 @@
+{
+  "repository": "https://github.com/CaioScan/PortariaFacil",
+  "source_commit": "56278d03ab5e80ac4da8447b05ea6f2c2bad21d6",
+  "merged_pr": 8,
+  "web_features": ["login", "moradores", "sindicos", "unidades", "encomendas", "chamados", "importacao", "swagger"],
+  "n8n_execution": "external_docker_required",
+  "whatsapp_sending_from_panel": false,
+  "workflow_active": false
+}
