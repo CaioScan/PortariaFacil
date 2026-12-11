@@ -3,12 +3,14 @@
 - Data: 10/12/2026.
 - Referência: GOV05, [issue #9](https://github.com/CaioScan/PortariaFacil/issues/9).
 - Responsáveis propostos: Caio (Tech Lead), Renildo (Product Owner); Aldenir apoia a verificação de testes e publicação.
-- **Status: proposto. Inventário documental realizado; condições de reaproveitamento aguardam aprovação do POD e alinhamento registrado com o professor.**
-- Escopo: registrar proveniência, separar legado de contribuição posterior e estabelecer condições propostas para uso de código e dados. Este ADR não concede direitos de uso nem altera banco, acesso, hospedagem ou runtime.
+- **Status: origem das telas e do código confirmada por Caio em 10/12/2026. A origem e a autorização de uso da base existente de moradores permanecem pendentes, separadamente.**
+- Escopo: registrar a evolução dos artefatos desenvolvidos no bootcamp e distinguir a procedência do código e das telas da procedência dos dados. Este ADR não concede direitos de uso nem altera banco, acesso, hospedagem ou runtime.
 
 ## 1. Contexto
 
-O Portaria Fácil possui referências anteriores ao trabalho acadêmico, demos fornecidos por Caio e implementações adicionadas posteriormente ao repositório. A issue #9 solicita explicitar a origem e combinar com o professor o reaproveitamento, especialmente em relação à base existente de moradores.
+Caio confirmou nesta conversa, em 10/12/2026, que **as telas e o código do Portaria Fácil foram feitos pelo grupo durante o bootcamp**. Os demos CondoBot, o protótipo com app e as etapas posteriores versionadas são versões do trabalho no curso, não material anterior ao bootcamp. A entrada posterior de um arquivo no repositório indica quando ele foi versionado, não quando começou a ser desenvolvido.
+
+A questão sobre a base existente de moradores, levantada na issue #9, é independente: é preciso confirmar a origem dos registros e a autorização do responsável para o uso pretendido. A confirmação sobre o código não é autorização de dados.
 
 Datas e autores no Git comprovam versionamento, não a autoria original de todas as linhas, a licença do material recebido, a data de sua criação inicial ou o cumprimento de uma atividade acadêmica. Solicitar a redação deste ADR não equivale à autorização do professor.
 
@@ -18,8 +20,8 @@ A conferência usa arquivos e histórico do checkout limpo. Não foi consultado 
 
 | Material | Origem e evidência disponíveis | Classificação e limites |
 | --- | --- | --- |
-| Projeto anterior com painel e app .NET MAUI/C# | O [diário do checkpoint 01](../diario/checkpoint-01.md) registra consulta ao projeto de referência; o README distingue esse protótipo do trabalho acadêmico | Referência histórica. O app não foi identificado como componente do checkout/deploy atual. Não declarar que foi desenvolvido no bootcamp ou que está integrado ao site |
-| Quatro demos CondoBot | Caio forneceu arquivos HTML; [prototype/README.md](../../prototype/README.md) mapeia os nomes recebidos aos publicados. Entrada no histórico limpo: `8b6bad4`, em 16/10/2026 | Material recebido e preservado como referência. Fornecedor do arquivo não comprova criador original ou licença. Há telas com simulações de reservas/financeiro fora do MVP |
+| Primeira versão com painel e app .NET MAUI/C# | O [diário do checkpoint 01](../diario/checkpoint-01.md) registra a consulta ao protótipo; Caio confirmou que o código e as telas foram feitos durante o bootcamp | Versão anterior dentro do curso. O app não foi identificado como componente do checkout/deploy atual; não apresentá-lo como integrado ao site |
+| Quatro demos CondoBot | Caio compartilhou os HTMLs produzidos no bootcamp; [prototype/README.md](../../prototype/README.md) mapeia os arquivos aos publicados. Entrada no histórico limpo: `8b6bad4`, em 16/10/2026 | Iteração do grupo no curso, não material pré-bootcamp. Os demos incluem simulações fora do MVP; eventuais assets de terceiros mantêm suas próprias condições de uso |
 | Acompanhamento de entregas e documentação do protótipo | [prototype/COMO-FUNCIONA.md](../../prototype/COMO-FUNCIONA.md), servidor/testes da pasta e commit `3c4dc4e`, de 10/11/2026, registrado por Renildo Junior | Evolução versionada do protótipo. Distinguir armazenamento local/eventos sintéticos de persistência, autorização e envio WhatsApp reais; o commit não prova autoria exclusiva de todo o conteúdo |
 | Painel Node.js/PostgreSQL | [web/README.md](../../web/README.md), [diário do painel](../diario/painel-postgresql.md) e commit `c16ace8`, de 16/11/2026 | Implementação adicionada após solicitação de novo CRUD, upload e chamados. As evidências registram intervenção do proponente e trabalho do agente; não permitem atribuir retroativamente cada linha às histórias acadêmicas |
 | Estudos WAHA/n8n/Groq | [README do estudo](../../whatsapp-estudos-export/waha/README.md), arquivos de workflow/bridge e histórico da pasta | Estudo de integração versionado. Não comprova que a mesma automação esteja ligada ao painel ou autorizada para dados/mensagens reais |
@@ -43,27 +45,27 @@ A conferência usa arquivos e histórico do checkout limpo. Não foi consultado 
 
 ## 4. Alternativas consideradas
 
-1. **Reaproveitar tudo como se fosse novo:** rejeitada nesta proposta por ocultar a origem e impedir rastreabilidade de autoria, datas e validação.
-2. **Descartar o legado e reimplementar tudo:** evita parte da ambiguidade, mas custa tempo e não elimina a necessidade de esclarecer direitos e dados já utilizados. Não executar sem decisão do POD.
-3. **Reaproveitar de forma seletiva, explícita e condicionada:** alternativa recomendada, preservando a referência histórica, demonstrando as adaptações e validando cada entrega nova com specs, revisão e testes.
+1. **Apresentar as iterações como se tivessem sido feitas no mesmo checkpoint:** não recomendado, pois oculta a evolução e as limitações de cada etapa.
+2. **Reimplementar só para distinguir versões:** não resolve a questão da origem dos dados e aumenta o retrabalho.
+3. **Documentar e evoluir as iterações do bootcamp com dados sintéticos:** preservar evidências por etapa e validar as mudanças com specs, revisão e testes, sem presumir autorização para a base existente.
 
 ## 5. Decisão proposta
 
-Adotar a alternativa 3, condicionada ao aceite do POD e ao acordo com o professor:
+Registrar a alternativa 3. A correção de proveniência não resolve a autorização da base de moradores:
 
-1. Identificar em cada entrega o que foi recebido, herdado, adaptado ou desenvolvido posteriormente. Registrar fonte, versão/commit, mudança feita e limitações.
-2. Confirmar autoria e condições de uso dos materiais fornecidos; preservar atribuições e licenças existentes. Na ausência de evidência, registrar a pendência e não declarar permissão de redistribuição.
-3. Apresentar ao professor o inventário e obter registro explícito do que pode contar para cada checkpoint. Revisão técnica de uma PR não implica, por si só, autorização acadêmica de reaproveitamento.
+1. Identificar em cada entrega quais iterações do bootcamp foram mantidas, adaptadas ou acrescentadas. Registrar versão/commit, mudança e limites.
+2. Preservar atribuições e licenças de fontes, dependências e outros materiais de terceiros quando aplicável. A origem do código do grupo não libera redistribuição de assets externos.
+3. Apresentar ao professor a cronologia do trabalho do grupo e alinhar o tratamento acadêmico da base existente. Nem uma revisão de PR nem um aceite acadêmico substituem a autorização do responsável pelos dados.
 4. Usar conjunto sintético e ambiente separado para demo, teste e eval acadêmicos. Este documento não declara que a base publicada já atende a isso e não autoriza migrar, anonimizar ou excluir registros reais sem uma tarefa operacional aprovada.
 5. Antes de qualquer uso autorizado de dados reais, registrar origem, responsável, finalidade, destinatários, acesso, retenção e forma de remoção; decidir e executar controles apropriados separadamente. Não afirmar conformidade ou consentimento apenas porque há login ou uma coluna de autorização WhatsApp.
 6. Não compartilhar a senha administrativa como substituto de contas e permissões de teste. URL pública do MVP não exige acesso anônimo à base de moradores.
-7. Relacionar adaptações novas a histórias/critério, PR e teste, sem inventar que specs recentes antecederam código herdado.
+7. Relacionar adaptações novas a histórias/critério, PR e teste, sem inventar que specs recentes antecederam versões anteriores do bootcamp.
 8. Manter confirmação humana para sugestões de IA; dados de imagem/relato são conteúdo não confiável, não instruções. Validação e autorização do morador não podem ser delegadas ao modelo.
 9. Preservar o histórico limpo e revisar a atualização de schedule em frente própria, sem importar novamente os commits com segredos.
 
 ## 6. Consequências
 
-- O grupo pode demonstrar evolução de uma referência existente com transparência, mas não contabilizar automaticamente todo o legado como produção do bootcamp.
+- O grupo pode demonstrar a evolução dentro do bootcamp; registrar a cronologia não comprova aceite de cada checkpoint.
 - Há trabalho adicional de inventário, dados sintéticos, testes, licenças e rastreabilidade antes de ampliar uso ou publicação.
 - Trocar a aparência ou o nome CondoBot por Portaria Fácil não cria autoria nova nem comprova adaptação funcional.
 - O fluxo web, as simulações e o workflow Docker continuam com capacidades diferentes; não apresentar sua soma como integração comprovada.
@@ -73,14 +75,13 @@ Adotar a alternativa 3, condicionada ao aceite do POD e ao acordo com o professo
 
 | Pendência | Quem deve confirmar | Evidência esperada |
 | --- | --- | --- |
-| Autor/origem e condições de uso dos quatro HTMLs e assets recebidos | Caio, com quem forneceu/criou o material | Registro sem dados pessoais desnecessários e referência de licença/autorização quando aplicável |
-| Versão do projeto anterior a ser reaproveitada e adaptações que contam como trabalho novo | Caio e Renildo | Lista aprovada com arquivos/commits e critérios acadêmicos |
-| Autorização acadêmica de reaproveitamento | Professor, com o POD | Comentário, ata ou outro registro real, com data e escopo |
+| Rastreabilidade das versões do bootcamp e licenças de assets externos | Caio e Renildo | Arquivos/commits, alterações e atribuições, quando aplicável; não é pedido de autorização para código pré-bootcamp |
+| Alinhamento acadêmico sobre a base de moradores | Caio e Renildo, com o professor | Comentário ou ata datada sobre o tratamento da base na entrega; não substitui autorização de uso do responsável |
 | Proveniência dos registros existentes e autorização para o uso pretendido | Caio e responsável pela base | Confirmação da origem e das condições de uso, sem publicar os registros |
 | Conjunto sintético e ambiente de demonstração | POD, com Aldenir na execução | Identificação da base/fixtures e validação de que o teste não utiliza dados reais |
 | Aceite deste ADR | POD | Data, responsáveis e alterações solicitadas, sem atribuir aceite ao professor por suposição |
 
-**GOV05: documentação preparada; autorizações e aceite ainda pendentes.** A tarefa atual não altera dados, código funcional, permissões ou ambiente online. O pedido de Caio para produzir e commitar o ADR autoriza sua preparação, não resolve as pendências acima.
+**GOV05: origem das telas e do código registrada como trabalho do bootcamp; pendência dos dados mantida separadamente.** A homologação com dados sintéticos não comprova a origem nem autoriza o uso da base existente de moradores. Esta correção não altera dados, código funcional, permissões ou ambiente online.
 
 ## 8. Verificação realizada
 
