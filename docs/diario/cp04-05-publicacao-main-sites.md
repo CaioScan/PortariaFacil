@@ -29,3 +29,11 @@ A versão anterior era a 3. O manifesto histórico em `/downloads/version.json` 
 **Resultado:** Swagger, Central de Testes, registro sintético, persistência após recarga e logout confirmados na versão 4. O registro sintético foi mantido para conferência. O [ensaio anterior](cp04-05-validacao-online.md) continua documentando exclusivamente a versão 3.
 
 Nenhuma migração, seed, ativação de automação ou envio de WhatsApp foi feito como parte da publicação.
+
+## Fechamento do checkpoint 04
+
+- Caio confirmou que o POD validou as evidências e aprovou o commit `f1c2e4d9771e2e253fdd85cffe340819f8fd16d5` como alvo da tag.
+- Renildo aprovou e mesclou a [PR #14](https://github.com/CaioScan/PortariaFacil/pull/14), que incorporou este diário à `main`. O [CI do commit integrado](https://github.com/CaioScan/PortariaFacil/actions/runs/48886571714) passou.
+- A tag anotada [`checkpoint-04`](https://github.com/CaioScan/PortariaFacil/tree/checkpoint-04) foi publicada em **11/12/2026, às 23:33:49 (Brasília)**. Após o push da tag, a referência remota foi conferida e apontava para o SHA aprovado.
+
+O commit da tag inclui as evidências do checkpoint. O commit publicado na versão 4 do Site continua sendo `154ffea`; a tag não disparou uma nova publicação do Site.
