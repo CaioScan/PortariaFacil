@@ -15,6 +15,8 @@ As portas publicadas escutam somente em `127.0.0.1`. Dentro da rede Docker, n8n 
 
 ## Proteção de encomendas
 
+- No fluxo de etiqueta, a gravação exige que o OCR retorne `imagem_legivel: true` como booleano. Valores como `"true"` e `"false"` não aprovam a etiqueta, e uma resposta posterior da IA não substitui a decisão do OCR. A verificação de morador ativo e as saídas existentes de sucesso e reprovação permanecem.
+
 - A identidade vem do webhook WAHA e do cadastro consultado em **Filtra Morador**, não da IA. IDs `@lid` sem telefone resolvido são recusados. Telefones brasileiros são comparados integralmente após normalização do DDI, não pelos dez últimos dígitos.
 - Não existe fallback para encomendas de outros moradores.
 - Uma pendência do remetente pode ser selecionada sem código. Com várias pendências, informe `RETIREI 1234` ou `RETIREI <protocolo UUID>`. Código duplicado também é tratado como ambiguidade; o UUID pode desambiguar.
