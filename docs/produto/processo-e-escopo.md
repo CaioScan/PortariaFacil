@@ -81,6 +81,8 @@ Horários e contatos de atendimento são definidos pelo condomínio. Não há ga
 
 ## 7. Escopo priorizado
 
+O recorte formal Must/Should/Could/Won't está registrado em [MoSCoW do MVP](moscow.md). A tabela abaixo resume o estado atual das propostas, não substitui esse recorte.
+
 | Prioridade | Entregas |
 | --- | --- |
 | Obrigatório | Condomínio/unidades, autenticação da equipe, aprovação do vínculo, verificação do número e autorização dos avisos. |
