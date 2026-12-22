@@ -2,6 +2,8 @@
 
 Status: **rascunho do PO para revisão do POD**. Evolui o PRD v0 mantendo os seis blocos. Metas separam meta, linha de base e resultado medido; **nada foi medido até aqui**.
 
+Artefatos preparados: [MoSCoW](moscow.md), [histórias US01-US12](../specs/historias-v1.md), [roteiro de discovery](discovery/roteiro-entrevistas.md), [roteiro de testes](testes-usuarios/roteiro-teste.md) e [casos de IA](../../evals/casos-chamados.json). Nenhum desses artefatos substitui evidência humana ou aceite do POD.
+
 ## 1. Visão e objetivo
 Organizar avisos de encomendas e chamados de condomínio via WhatsApp, com gestão em painel web. A IA sugere resumo/categoria dos relatos e pede dados faltantes, **sempre com confirmação humana**. Leitura de etiquetas é Could/evolução.
 Problema (relatado pelo proponente, ainda sem discovery concluído): caderno + interfone + assinatura; relatos de manutenção dispersos sem protocolo.
