@@ -12,7 +12,7 @@ Problema (relatado pelo proponente, ainda sem discovery concluído): caderno + i
 Porteiro, Morador, Síndico/administrador, Responsável interno (personas a validar com o discovery; sem entrevistas realizadas até agora).
 
 ## 3. Escopo funcional
-Must: RF01–RF12 do PRD v0 (vínculo, autenticação, canal verificado, encomenda, aviso, reaviso, retirada, chamado, IA com confirmação, atribuição/resolução/reabertura, notificações de andamento, histórico e deduplicação). A [priorização MoSCoW proposta](processo-e-escopo.md#7-escopo-priorizado) e as [histórias US01–US12](processo-e-escopo.md#10-histórias-e-critérios-de-aceite) continuam sujeitas à revisão do POD.
+Must: RF01–RF12 do PRD v0 (vínculo, autenticação, canal verificado, encomenda, aviso, reaviso, retirada, chamado, IA com confirmação, atribuição/resolução/reabertura, notificações de andamento, histórico e deduplicação). A [priorização MoSCoW proposta](moscow.md), o [resumo do processo](processo-e-escopo.md#7-escopo-priorizado) e as [histórias US01–US12](processo-e-escopo.md#10-histórias-e-critérios-de-aceite) continuam sujeitas à revisão do POD.
 **Propostas de decisão:** WhatsApp como canal do morador; app próprio não obrigatório; IA só em chamados; prioridade e encerramento sempre humanos; foto = Should.
 
 ## 4. Requisitos não funcionais

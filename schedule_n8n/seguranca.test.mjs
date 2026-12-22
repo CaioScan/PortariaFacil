@@ -46,8 +46,52 @@ test('credenciais são externas e portas do Compose só escutam em loopback', as
   const ports = compose.match(/- "[^"\n]+:\d+"/g);
   assert.equal(ports.length, 4);
   assert.ok(ports.every(port => port.startsWith('- "127.0.0.1:')));
+  assert.doesNotMatch(compose, /\b(?:WAHA_NO_API_KEY|WAHA_DASHBOARD_NO_PASSWORD|WHATSAPP_SWAGGER_NO_PASSWORD)\s*:/);
+  assert.equal(node('Baixar Imagem1').parameters.authentication, 'genericCredentialType');
   assert.equal(node('Baixar Imagem1').parameters.genericAuthType, 'httpHeaderAuth');
   assert.equal(node('Baixar Imagem1').parameters.headerParameters, undefined);
+});
+
+test('legibilidade do OCR exige true booleano; uma resposta posterior não substitui esse sinal', () => {
+  const payload = { contexto: {}, encomenda: {} };
+  const consolidate = new Function('$input', '$', node('Consolidar Dados').parameters.jsCode);
+  const interpret = new Function('$json', '$', node('Interpretar IA').parameters.jsCode);
+  const runOcr = output => consolidate(
+    { first: () => ({ json: { output } }) },
+    name => ({ first: () => name === 'Estruturar Payload' ? { json: payload } : {} }),
+  )[0].json;
+  const validate = (ocr, extra = {}) => interpret(
+    { ...ocr, ...extra },
+    name => {
+      assert.equal(name, 'Consolidar Dados');
+      return { first: () => ({ json: ocr }) };
+    },
+  ).json.validacao_ok;
+
+  for (const flag of [undefined, null, false, 'false', 'true', 0, 1, {}, []]) {
+    const ocr = runOcr({ imagem_legivel: flag });
+    assert.equal(ocr.contexto.imagem_legivel, false);
+    assert.equal(ocr.encomenda.imagem_legivel, false);
+    assert.equal(validate(ocr, { output: '{"eh_encomenda":true,"legivel":true}' }), false);
+  }
+  const ocr = runOcr({ imagem_legivel: true });
+  assert.equal(validate(ocr), true);
+  assert.equal(validate(ocr, { output: '{"eh_encomenda":true,"legivel":true}' }), true);
+  assert.equal(validate(ocr, { output: '{"eh_encomenda":false,"legivel":true}' }), false);
+  assert.equal(validate(ocr, { output: '{"eh_encomenda":"false","legivel":true}' }), false);
+  assert.equal(validate(ocr, { output: '{"eh_encomenda":true,"legivel":"false"}' }), false);
+});
+
+test('o IF encaminha somente aprovação booleana para a preparação da encomenda', () => {
+  const gate = node('Validacao OK?').parameters.conditions;
+  assert.equal(gate.options.typeValidation, 'strict');
+  assert.equal(gate.conditions.length, 1);
+  assert.equal(gate.conditions[0].leftValue, '={{ $json.validacao_ok }}');
+  assert.deepEqual(gate.conditions[0].operator, { type: 'boolean', operation: 'true', singleValue: true });
+  assert.deepEqual(workflow.connections['Validacao OK?'].main.map(branch => branch.map(edge => edge.node)), [
+    ['Preparar Encomenda'],
+    ['Metrica Validacao Reprovada'],
+  ]);
 });
 
 test('PostgreSQL: não cruza moradores, rejeita ambiguidade e revalida a retirada', { skip: !process.env.DATABASE_URL }, async t => {
